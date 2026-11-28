@@ -100,9 +100,9 @@ Requisitos Android:
 - [x] F8. Cosméticos, tienda con moneda del juego, misiones y pase de temporada.
 - [x] F9. Arte y sonido originales o CC0, menús pulidos, animaciones, vibración, español e inglés.
 - [x] F10. Capacitor Android: targetSdk 36, 16 KB, íconos, splash, horizontal. Workflow `android.yml` con AAB firmado y prueba en emulador.
-- [ ] F11. AdMob (IDs de prueba por defecto, reales por variable de entorno) + UMP. Google Play Billing (quitar anuncios, paquetes, pase premium) con validación en Edge Function.
-- [ ] F12. Despliegue del servidor: Dockerfile, docker-compose con Caddy, guía paso a paso `DEPLOY.md` para la VM de Oracle y DuckDNS, workflow `server.yml`.
-- [ ] F13. Material para Play Store en `/store`:
+- [x] F11. AdMob (IDs de prueba por defecto, reales por variable de entorno) + UMP. Google Play Billing (quitar anuncios, paquetes, pase premium) con validación en Edge Function.
+- [x] F12. Despliegue del servidor: Dockerfile, docker-compose con Caddy, guía paso a paso `DEPLOY.md` para la VM de Oracle y DuckDNS, workflow `server.yml`.
+- [x] F13. Material para Play Store en `/store`:
   - Ficha en español e inglés (título, descripción corta y larga).
   - Capturas generadas por Playwright, ícono de 512 px y gráfico destacado de 1024×500.
   - Política de privacidad en GitHub Pages.

@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { FIELD_W, leagueFor, nextLeague } from "@gol/shared";
 import { t } from "../i18n";
 import { api, type PlayerView } from "../net/api";
-import { isAnonymous, linkGoogle, supabaseEnabled } from "../net/auth";
+import { isAnonymous, linkGoogle, signOut, supabaseEnabled } from "../net/auth";
 import { charTextureKey } from "../game/art";
 import { copyText, selectInput, textInput } from "../game/dom";
 import { hex, leagueBadge, leagueName, screen } from "../game/screen";
@@ -78,6 +78,9 @@ export class ProfileScene extends Phaser.Scene {
     add(
       button(this, 760, 520, t("profile.copyCode"), () => void copyText(p.friendCode), { width: 300, height: 60, fontSize: 22, color: 0x457b9d, testId: "btn-copy-code" }),
     );
+    add(
+      button(this, 1080, 660, t("profile.deleteAccount"), () => this.confirmDelete(), { width: 260, height: 50, fontSize: 18, color: 0x6c757d, testId: "btn-delete-account" }),
+    );
     if (supabaseEnabled()) {
       void isAnonymous().then((anon) => {
         if (anon && this.scene.isActive())
@@ -104,6 +107,22 @@ export class ProfileScene extends Phaser.Scene {
     };
     const ok = button(this, FIELD_W / 2, 470, t("common.cancel"), close, { width: 240, height: 60, color: 0x457b9d, testId: "btn-modal-cancel" }).setDepth(91);
     build(close);
+  }
+
+  private confirmDelete(): void {
+    this.modal((close) => {
+      const title = this.add.text(FIELD_W / 2, 200, t("profile.deleteConfirm"), textStyle(26, "#ffffff", { align: "center", wordWrap: { width: 900 } })).setOrigin(0.5).setDepth(91);
+      this.cleanup.push(() => title.destroy());
+      const submit = async (v: string) => {
+        if (v.trim().toUpperCase() !== t("profile.deleteWord")) return;
+        close();
+        await api.deleteAccount();
+        await signOut();
+        for (const k of Object.keys(localStorage)) if (k.startsWith("gol.")) localStorage.removeItem(k);
+        location.reload();
+      };
+      this.cleanup.push(textInput({ placeholder: t("profile.deleteWord"), maxLength: 10, testId: "delete-input", onSubmit: (v) => void submit(v), top: "42%" }));
+    });
   }
 
   private editName(p: PlayerView): void {

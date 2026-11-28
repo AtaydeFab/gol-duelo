@@ -236,5 +236,8 @@
   "shop.owned": "Comprado",
   "err.ad_limit": "Ya viste todos los anuncios de hoy",
   "err.no_token": "La compra no se completó",
-  "err.verify_failed": "No se pudo validar la compra"
+  "err.verify_failed": "No se pudo validar la compra",
+  "profile.deleteAccount": "Borrar cuenta",
+  "profile.deleteConfirm": "Se borrarán para siempre tu perfil, trofeos, monedas, gemas, compras y amigos. Escribe BORRAR y pulsa Enter para confirmar.",
+  "profile.deleteWord": "BORRAR"
 }

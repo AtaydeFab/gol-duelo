@@ -108,4 +108,6 @@ export interface Store {
   acceptFriend(userId: string, requesterId: string): Promise<void>;
   removeFriend(userId: string, otherId: string): Promise<void>;
   logEvent(userId: string | null, name: string, props: Record<string, unknown>): Promise<void>;
+  /** Borra la cuenta y todos sus datos (derecho de supresión; requisito de Google Play). */
+  deleteUser(userId: string): Promise<void>;
 }

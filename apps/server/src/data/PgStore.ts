@@ -17,9 +17,17 @@ function mapError(e: unknown): never {
  * (usuario con permisos de servicio) y aplica todos los cambios con gd_apply.
  */
 export class PgStore implements Store {
-  constructor(private db: Queryable) {}
+  /**
+   * @param createUsers Solo pruebas/desarrollo: crear el usuario en auth.users si no existe.
+   * En producción los usuarios los crea Supabase Auth (y una cuenta borrada no debe reaparecer).
+   */
+  constructor(
+    private db: Queryable,
+    private createUsers = false,
+  ) {}
 
   async ensureUser(userId: string): Promise<void> {
+    if (!this.createUsers) return;
     await this.db.query("insert into auth.users (id) values ($1) on conflict do nothing", [userId]);
   }
 
@@ -161,6 +169,11 @@ export class PgStore implements Store {
 
   async removeFriend(userId: string, otherId: string): Promise<void> {
     await this.db.query("delete from public.friends where (user_id = $1 and friend_id = $2) or (user_id = $2 and friend_id = $1)", [userId, otherId]);
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    // Al borrar el usuario de Auth, ON DELETE CASCADE elimina perfil, inventario, cofres, compras, etc.
+    await this.db.query("delete from auth.users where id = $1", [userId]);
   }
 
   async logEvent(userId: string | null, name: string, props: Record<string, unknown>): Promise<void> {

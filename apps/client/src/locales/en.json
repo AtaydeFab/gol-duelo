@@ -236,5 +236,8 @@
   "shop.owned": "Owned",
   "err.ad_limit": "You've watched all ads for today",
   "err.no_token": "The purchase didn't complete",
-  "err.verify_failed": "Couldn't validate the purchase"
+  "err.verify_failed": "Couldn't validate the purchase",
+  "profile.deleteAccount": "Delete account",
+  "profile.deleteConfirm": "Your profile, trophies, coins, gems, purchases and friends will be deleted forever. Type BORRAR and press Enter to confirm.",
+  "profile.deleteWord": "BORRAR"
 }

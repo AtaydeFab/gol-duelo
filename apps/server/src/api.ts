@@ -190,6 +190,13 @@ export function apiEndpoints(players: PlayerService, extra: Record<string, Retur
         false,
       ),
     ),
+    deleteMe: createEndpoint("/api/me/delete", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        if (body.confirm !== "BORRAR") throw new HttpError(400, "confirmation_required");
+        await services().store.deleteUser(userId);
+        return { deleted: true };
+      }),
+    ),
     friends: createEndpoint("/api/friends", { method: "GET" }, async (ctx) => run(ctx, async ({ userId }) => ({ friends: await services().store.friends(userId) }))),
     addFriend: createEndpoint("/api/friends", { method: "POST" }, async (ctx) =>
       run(ctx, async ({ userId, body }) => {

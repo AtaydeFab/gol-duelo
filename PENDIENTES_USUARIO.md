@@ -50,3 +50,9 @@ Cosas que solo tú puedes hacer. El código ya está preparado para cada una; aq
 
 Sigue `DEPLOY.md`: cuenta de Oracle Cloud (VM Ampere gratis), subdominio de DuckDNS, Docker + Caddy. Al final pon `VITE_SERVER_URL=wss://TU-SUBDOMINIO.duckdns.org` en las Variables de GitHub y vuelve a generar el AAB.
 Tras el primer run del workflow **Servidor**, la imagen queda en GitHub → Packages → `gol-duelo-server`; hazla pública o usa `docker login ghcr.io` en la VM.
+
+## Publicación (pendientes 1, 6 y 7)
+
+Sigue `PUBLICAR.md`. Resumen: cuenta de Play Console (25 USD), crear la app, subir el AAB del workflow **Android**, rellenar la ficha con `store/`, los formularios con `store/PLAY_CONSOLE_RESPUESTAS.md`, crear los 6 productos, prueba cerrada con 12+ testers durante 14 días y luego pedir producción.
+
+Opcional: si prefieres un correo de contacto en la política de privacidad en lugar de GitHub Issues, edítalo en `docs/privacidad.html` y `docs/privacy.html`.

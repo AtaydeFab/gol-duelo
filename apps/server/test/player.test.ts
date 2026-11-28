@@ -29,7 +29,7 @@ function matchResult(roomId: string, winner: 0 | 1 | null, ranked = true) {
 
 for (const [name, make] of [
   ["memoria", async (): Promise<Store> => new MemoryStore()],
-  ["postgres", async (): Promise<Store> => new PgStore(await freshDb())],
+  ["postgres", async (): Promise<Store> => new PgStore(await freshDb(), true)],
 ] as const) {
   describe(`progreso del jugador (${name})`, () => {
     let store: Store;

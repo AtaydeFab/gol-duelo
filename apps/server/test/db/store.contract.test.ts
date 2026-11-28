@@ -10,7 +10,7 @@ const C = "00000000-0000-4000-8000-0000000000c3";
 
 const factories: [string, () => Promise<Store>][] = [
   ["MemoryStore", async () => new MemoryStore()],
-  ["PgStore (PGlite)", async () => new PgStore(await freshDb())],
+  ["PgStore (PGlite)", async () => new PgStore(await freshDb(), true)],
 ];
 
 for (const [name, make] of factories) {
@@ -143,3 +143,35 @@ for (const [name, make] of factories) {
     });
   });
 }
+
+for (const [name, make] of factories) {
+  describe(`borrar cuenta: ${name}`, () => {
+    it("elimina el perfil y sus datos", async () => {
+      const s = await make();
+      await s.ensureUser(A);
+      await s.ensureUser(B);
+      await s.apply(A, "x", "t", { coins: 10, items: ["ball_neon"], chest_add: { type: "wood", slot: 0 } });
+      await s.requestFriend(A, B);
+      await s.deleteUser(A);
+      expect(await s.getPlayer(A)).toBeNull();
+      expect(await s.friends(B)).toEqual([]);
+      expect((await s.leaderboard({ limit: 10 })).map((e) => e.userId)).toEqual([B]);
+    });
+  });
+}
+
+describe("cuentas borradas no reaparecen", () => {
+  it("memoria: ensureUser no recrea una cuenta borrada", async () => {
+    const s = new MemoryStore();
+    await s.ensureUser(A);
+    await s.deleteUser(A);
+    await s.ensureUser(A);
+    expect(await s.getPlayer(A)).toBeNull();
+  });
+  it("postgres en producción: el servidor nunca crea usuarios de Auth", async () => {
+    const db = await freshDb();
+    const s = new PgStore(db);
+    await s.ensureUser(A);
+    expect(await s.getPlayer(A)).toBeNull();
+  });
+});

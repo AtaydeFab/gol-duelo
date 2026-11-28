@@ -33,3 +33,6 @@ pnpm test         # solo pruebas
 - `PENDIENTES_USUARIO.md`: lo que solo puede hacer el dueño (cuentas, llaves, pagos).
 - `ASSETS.md`: origen y licencia de cada recurso gráfico o de audio.
 - `docs-dev/POWERUPS.md`: power-ups y cómo añadir uno nuevo.
+- `DEPLOY.md`: desplegar el servidor en Oracle Cloud con Docker, Caddy y DuckDNS.
+- `PUBLICAR.md`: publicar en Google Play paso a paso (material en `store/`).
+- `docs/`: sitio de GitHub Pages (política de privacidad y borrado de cuenta).

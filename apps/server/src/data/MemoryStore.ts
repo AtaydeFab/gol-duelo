@@ -13,9 +13,11 @@ export class MemoryStore implements Store {
   private friendRows: { userId: string; friendId: string; status: "pending" | "accepted" }[] = [];
   readonly events: { userId: string | null; name: string; props: Record<string, unknown> }[] = [];
   private seq = 0;
+  /** Cuentas borradas: no se vuelven a crear aunque llegue un token antiguo. */
+  private deleted = new Set<string>();
 
   async ensureUser(userId: string): Promise<void> {
-    if (this.players.has(userId)) return;
+    if (this.players.has(userId) || this.deleted.has(userId)) return;
     this.players.set(userId, {
       id: userId,
       displayName: `Jugador${String(Math.floor(Math.random() * 10000)).padStart(4, "0")}`,
@@ -198,6 +200,13 @@ export class MemoryStore implements Store {
 
   async removeFriend(userId: string, otherId: string): Promise<void> {
     this.friendRows = this.friendRows.filter((f) => !((f.userId === userId && f.friendId === otherId) || (f.userId === otherId && f.friendId === userId)));
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    this.deleted.add(userId);
+    this.players.delete(userId);
+    this.friendRows = this.friendRows.filter((f) => f.userId !== userId && f.friendId !== userId);
+    for (const key of [...this.ledger]) if (key.startsWith(`${userId}|`)) this.ledger.delete(key);
   }
 
   async logEvent(userId: string | null, name: string, props: Record<string, unknown>): Promise<void> {

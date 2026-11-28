@@ -72,7 +72,7 @@ describe("Google Play", () => {
 
 for (const [name, make] of [
   ["memoria", async (): Promise<Store> => new MemoryStore()],
-  ["postgres", async (): Promise<Store> => new PgStore(await freshDb())],
+  ["postgres", async (): Promise<Store> => new PgStore(await freshDb(), true)],
 ] as const) {
   describe(`compras y anuncios (${name})`, () => {
     let store: Store;

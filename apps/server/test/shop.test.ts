@@ -30,7 +30,7 @@ function result(roomId: string, winner: 0 | 1, score: [number, number], stats = 
 
 for (const [name, make] of [
   ["memoria", async (): Promise<Store> => new MemoryStore()],
-  ["postgres", async (): Promise<Store> => new PgStore(await freshDb())],
+  ["postgres", async (): Promise<Store> => new PgStore(await freshDb(), true)],
 ] as const) {
   describe(`tienda, misiones y pase (${name})`, () => {
     let store: Store;

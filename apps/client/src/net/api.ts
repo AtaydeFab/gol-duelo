@@ -161,6 +161,7 @@ export const api = {
     publish(r.player);
     return r;
   },
+  deleteAccount: () => call<{ deleted: boolean }>("/api/me/delete", { method: "POST", body: { confirm: "BORRAR" } }),
   adReward: async (action: "coins" | "chest_now" | "chest_double" | "mission_reroll", target?: string) => {
     const r = await call<{ result: unknown; player: PlayerView }>("/api/ads/reward", { method: "POST", body: { action, target } });
     publish(r.player);
