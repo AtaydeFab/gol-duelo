@@ -132,6 +132,33 @@ export function generateTextures(scene: Phaser.Scene) {
     for (let y = 0; y <= GOAL_HEIGHT; y += 12) g.lineBetween(0, y, GOAL_LINE_L, y);
   });
 
+  const chestColors: Record<string, [number, number]> = {
+    wood: [0x8b5a2b, 0x5c3a1a],
+    silver: [0xb8c4cc, 0x6c7a86],
+    gold: [0xffc93c, 0xc68a00],
+    magic: [0x9d4edd, 0x5a189a],
+  };
+  for (const [type, [main, dark]] of Object.entries(chestColors)) {
+    makeTexture(scene, `chest-${type}`, 120, 100, (g) => {
+      g.fillStyle(0x000000, 0.25);
+      g.fillEllipse(60, 94, 100, 12);
+      g.fillStyle(dark, 1);
+      g.fillRoundedRect(10, 40, 100, 52, 8);
+      g.fillStyle(main, 1);
+      g.fillRoundedRect(14, 44, 92, 44, 6);
+      g.fillStyle(dark, 1);
+      g.fillRoundedRect(8, 14, 104, 34, { tl: 24, tr: 24, bl: 4, br: 4 });
+      g.fillStyle(main, 1);
+      g.fillRoundedRect(12, 18, 96, 26, { tl: 20, tr: 20, bl: 2, br: 2 });
+      g.fillStyle(0xffd23f, 1);
+      g.fillRect(52, 12, 16, 80);
+      g.fillStyle(0x3a2a10, 1);
+      g.fillRoundedRect(54, 44, 12, 16, 3);
+      g.fillStyle(0xffffff, 0.25);
+      g.fillRoundedRect(18, 22, 30, 8, 4);
+    });
+  }
+
   makeTexture(scene, "particle", 8, 8, (g) => {
     g.fillStyle(0xffffff, 1);
     g.fillCircle(4, 4, 4);

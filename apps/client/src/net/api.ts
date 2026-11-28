@@ -1,5 +1,6 @@
 import { httpUrl } from "./client";
 import { getToken, resetToken } from "./auth";
+import { syncServerTime } from "../game/clock";
 
 export interface PlayerView {
   id: string;
@@ -87,12 +88,36 @@ export function onProfile(fn: (p: PlayerView) => void): () => void {
 }
 
 function publish(p: PlayerView): PlayerView {
+  syncServerTime(p.serverTime);
   cachedMe = p;
   for (const l of listeners) l(p);
   return p;
 }
 
+export interface ChestContents {
+  coins: number;
+  gems: number;
+  cards: { character: string; amount: number }[];
+  cosmetic: string | null;
+  gemsSpent: number;
+}
+
+let economyCache: import("@gol/shared").EconomyConfig | null = null;
+
 export const api = {
+  economy: async () => (economyCache ??= await call<import("@gol/shared").EconomyConfig>("/api/economy", { auth: false })),
+  unlockChest: async (id: string) => publish(await call<PlayerView>("/api/chests/unlock", { method: "POST", body: { id } })),
+  openChest: async (id: string, payGems = false) => {
+    const r = await call<{ contents: ChestContents; player: PlayerView }>("/api/chests/open", { method: "POST", body: { id, payGems } });
+    publish(r.player);
+    return r.contents;
+  },
+  upgrade: async (id: string) => {
+    const r = await call<{ level: number; player: PlayerView }>("/api/characters/upgrade", { method: "POST", body: { id } });
+    publish(r.player);
+    return r.level;
+  },
+  selectCharacter: async (id: string) => publish(await call<PlayerView>("/api/characters/select", { method: "POST", body: { id } })),
   cached: () => cachedMe,
   me: async () => publish(await call<PlayerView>("/api/me")),
   updateMe: async (patch: { displayName?: string; country?: string | null }) => publish(await call<PlayerView>("/api/me", { method: "PATCH", body: patch })),

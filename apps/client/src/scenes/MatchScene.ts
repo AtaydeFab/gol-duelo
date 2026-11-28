@@ -14,6 +14,7 @@ import {
 import { BotSource } from "../game/BotSource";
 import { NetDriver } from "../game/NetDriver";
 import type { JoinedMatch } from "../net/client";
+import { api } from "../net/api";
 import { t } from "../i18n";
 import { formatClock } from "../format";
 import { CombinedSource, isTouchDevice, KeyboardSource, P1_KEYS, P2_KEYS, SOLO_KEYS, TouchSource, type InputSource } from "../game/controls";
@@ -304,8 +305,21 @@ export class MatchScene extends Phaser.Scene {
       winner === null ? t("match.draw") : versus ? (winner === 0 ? t("match.p1wins") : t("match.p2wins")) : winner === me ? t("match.win") : t("match.lose");
     if (winner === me) vibrate([40, 60, 40]);
     if (this.driver instanceof NetDriver) {
-      const end = this.driver.end;
-      if (end?.reason === "forfeit" && winner === me) this.add.text(cx, 320, t("match.opponentLeft"), textStyle(28)).setOrigin(0.5).setDepth(71);
+      const driver = this.driver;
+      const showRewards = () => {
+        const end = driver.end;
+        if (!end || !this.sys.isActive()) return;
+        if (end.reason === "forfeit" && winner === me) this.add.text(cx, 320, t("match.opponentLeft"), textStyle(28)).setOrigin(0.5).setDepth(71);
+        const r = (end.rewards as ({ trophies: number; coins: number; chest: string | null } | null)[] | undefined)?.[me];
+        if (r) {
+          const parts = [`🏆 ${r.trophies >= 0 ? "+" : ""}${r.trophies}`, `🪙 +${r.coins}`];
+          if (r.chest) parts.push(`🎁 ${t("chest." + r.chest)}`);
+          this.add.text(cx, 340, parts.join("    "), textStyle(30, "#ffffff")).setOrigin(0.5).setDepth(71).setName("match-rewards");
+        }
+        void api.me().catch(() => undefined);
+      };
+      if (driver.end) showRewards();
+      else this.time.delayedCall(600, showRewards);
     }
     const shade = this.add.rectangle(cx, 360, FIELD_W, 720, 0x000000, 0.55).setDepth(70);
     shade.setInteractive();

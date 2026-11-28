@@ -17,6 +17,8 @@ export interface ServerConfig {
   devTokenSecret?: string;
   /** Permite tokens de invitado de desarrollo (por defecto solo si no hay Supabase). */
   allowDevTokens: boolean;
+  /** Solo pruebas E2E: habilita /api/test/* para preparar datos. Nunca en producción. */
+  enableTestApi: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -32,5 +34,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     supabaseJwtSecret: env.SUPABASE_JWT_SECRET || undefined,
     devTokenSecret: env.DEV_TOKEN_SECRET || undefined,
     allowDevTokens: env.ALLOW_DEV_TOKENS ? env.ALLOW_DEV_TOKENS === "1" : !supabaseUrl,
+    enableTestApi: env.ENABLE_TEST_API === "1" && env.NODE_ENV !== "production",
   };
 }

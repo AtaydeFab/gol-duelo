@@ -91,6 +91,7 @@ export class MemoryStore implements Store {
     if (delta.chest_unlock) {
       const c = p.chests.find((x) => x.id === delta.chest_unlock!.id && x.state === "locked");
       if (!c) fail("cofre no disponible");
+      if (p.chests.some((x) => x.state === "unlocking")) fail("duplicate key: ya hay un cofre desbloqueándose");
       c!.state = "unlocking";
       c!.unlockAt = new Date(delta.chest_unlock.unlock_at).toISOString();
     }

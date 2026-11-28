@@ -7,6 +7,9 @@ import { loadConfig, type ServerConfig } from "./config";
 import { MemoryStore } from "./data/MemoryStore";
 import type { Store } from "./data/types";
 import { GameService } from "./game/GameService";
+import { PlayerService } from "./game/PlayerService";
+import { economy } from "./game/economy";
+import { testEndpoints } from "./testApi";
 import { DuelRoom } from "./rooms/DuelRoom";
 import { QueueRoom } from "./rooms/QueueRoom";
 import { lookupCode } from "./rooms/codes";
@@ -56,7 +59,9 @@ export function createGameServer(opts: GameServerOptions = {}): Server {
     transport: new WebSocketTransport({ server: createHttpServer(), pingInterval: 5000, pingMaxRetries: 3 }),
     greet: false,
   });
-  server.router = createRouter({ friendly, health, ...apiEndpoints() });
+  economy();
+  const players = new PlayerService(store);
+  server.router = createRouter({ friendly, health, ...apiEndpoints(players, config.enableTestApi ? testEndpoints() : {}) });
   server.define("duel", DuelRoom);
   server.define("queue", QueueRoom);
   return server;

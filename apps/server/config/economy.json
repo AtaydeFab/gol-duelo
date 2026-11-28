@@ -1,0 +1,32 @@
+{
+  "$comment": "Economía del juego. El servidor la lee al arrancar (ECONOMY_CONFIG para otra ruta) y la recarga con SIGHUP. Los clientes la descargan de GET /api/economy para mostrar precios y probabilidades.",
+  "version": 1,
+  "match": {
+    "coins": { "win": 20, "draw": 10, "loss": 5 },
+    "chestOnWin": true,
+    "rankedOnlyRewards": true
+  },
+  "chestSlots": 4,
+  "chestDrops": [
+    { "type": "wood", "weight": 55 },
+    { "type": "silver", "weight": 32 },
+    { "type": "gold", "weight": 11 },
+    { "type": "magic", "weight": 2 }
+  ],
+  "chests": {
+    "wood": { "unlockSeconds": 900, "coins": [15, 30], "gems": [0, 0], "cards": 6, "stacks": 1, "cosmeticChance": 0.02 },
+    "silver": { "unlockSeconds": 10800, "coins": [50, 90], "gems": [0, 2], "cards": 15, "stacks": 2, "cosmeticChance": 0.05 },
+    "gold": { "unlockSeconds": 28800, "coins": [150, 250], "gems": [2, 5], "cards": 40, "stacks": 3, "cosmeticChance": 0.12 },
+    "magic": { "unlockSeconds": 43200, "coins": [300, 500], "gems": [5, 10], "cards": 90, "stacks": 3, "cosmeticChance": 0.3 }
+  },
+  "cardRarity": { "common": 70, "rare": 25, "epic": 5 },
+  "speedUp": { "secondsPerGem": 600, "minGems": 1 },
+  "upgrade": {
+    "cards": [5, 10, 20, 40, 80, 150, 250, 400, 600],
+    "coins": [20, 50, 100, 200, 400, 800, 1500, 3000, 5000]
+  },
+  "ads": {
+    "rewardedCoins": 25,
+    "maxRewardedPerDay": 10
+  }
+}

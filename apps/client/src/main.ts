@@ -8,6 +8,8 @@ import { OnlineScene } from "./scenes/OnlineScene";
 import { ProfileScene } from "./scenes/ProfileScene";
 import { RankingScene } from "./scenes/RankingScene";
 import { FriendsScene } from "./scenes/FriendsScene";
+import { ChestScene } from "./scenes/ChestScene";
+import { CharactersScene } from "./scenes/CharactersScene";
 import { installTestHooks } from "./testHooks";
 
 document.title = GAME_NAME;
@@ -23,7 +25,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 4 },
   render: { antialias: true },
-  scene: [BootScene, MenuScene, MatchScene, TutorialScene, OnlineScene, ProfileScene, RankingScene, FriendsScene],
+  scene: [BootScene, MenuScene, MatchScene, TutorialScene, OnlineScene, ProfileScene, RankingScene, FriendsScene, ChestScene, CharactersScene],
 });
 
 installTestHooks(game);

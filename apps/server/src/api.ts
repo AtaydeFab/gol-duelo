@@ -3,6 +3,8 @@ import { leagueFor, nextLeague } from "@gol/shared";
 import { bearer } from "./auth";
 import { ConflictError, type PlayerData } from "./data/types";
 import { sanitizeName, services } from "./services";
+import { economy } from "./game/economy";
+import type { PlayerService } from "./game/PlayerService";
 
 export class HttpError extends Error {
   constructor(
@@ -70,8 +72,38 @@ export async function loadPlayer(userId: string): Promise<PlayerData> {
 }
 
 /** Endpoints REST del juego. Todos (salvo invitado y ranking) exigen `Authorization: Bearer <token>`. */
-export function apiEndpoints(extra: Record<string, ReturnType<typeof createEndpoint>> = {}) {
+export function apiEndpoints(players: PlayerService, extra: Record<string, ReturnType<typeof createEndpoint>> = {}) {
+  const id = (body: Record<string, unknown>, key = "id") => {
+    const v = body[key];
+    if (typeof v !== "string" || v.length > 64) throw new HttpError(400, "bad_request");
+    return v;
+  };
   return {
+    economy: createEndpoint("/api/economy", { method: "GET" }, async (ctx) => run(ctx, async () => economy(), false)),
+    unlockChest: createEndpoint("/api/chests/unlock", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        await players.unlockChest(userId, id(body));
+        return playerView(await loadPlayer(userId));
+      }),
+    ),
+    openChest: createEndpoint("/api/chests/open", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        const contents = await players.openChest(userId, id(body), { payGems: body.payGems === true });
+        return { contents, player: await playerView(await loadPlayer(userId)) };
+      }),
+    ),
+    upgrade: createEndpoint("/api/characters/upgrade", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        const r = await players.upgradeCharacter(userId, id(body));
+        return { ...r, player: await playerView(await loadPlayer(userId)) };
+      }),
+    ),
+    selectCharacter: createEndpoint("/api/characters/select", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        await players.selectCharacter(userId, id(body));
+        return playerView(await loadPlayer(userId));
+      }),
+    ),
     guest: createEndpoint("/api/auth/guest", { method: "POST" }, async (ctx) =>
       run(
         ctx,

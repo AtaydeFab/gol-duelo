@@ -32,3 +32,11 @@ export function collectErrors(page: Page): string[] {
 export async function shot(page: Page, name: string) {
   await page.screenshot({ path: `screenshots/${name}.png` });
 }
+
+/** Da recursos a la cuenta de la página (solo con ENABLE_TEST_API en el servidor de pruebas). */
+export async function grant(page: Page, delta: Record<string, unknown>) {
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("gol.devToken")), { timeout: 10_000 }).not.toBeNull();
+  const token = await page.evaluate(() => localStorage.getItem("gol.devToken"));
+  const res = await page.request.post("http://localhost:2567/api/test/grant", { data: delta, headers: { authorization: `Bearer ${token}` } });
+  expect(res.ok()).toBe(true);
+}

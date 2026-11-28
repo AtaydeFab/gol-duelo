@@ -13,3 +13,6 @@ export * from "./ai/bot";
 export * from "./ai/simulate";
 export * from "./net/protocol";
 export * from "./progression/leagues";
+export * from "./progression/economy";
+export * from "./progression/cosmetics";
+export * from "./progression/season";
