@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+apps/client/android
+apps/client/screenshots
+apps/client/test-results
+apps/client/playwright-report
+.git
+.env
+*.jks
+store
+docs

@@ -1,9 +1,11 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateEconomy, type EconomyConfig } from "@gol/shared";
 
-const DEFAULT_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../config/economy.json");
+// Funciona desde el código fuente (src/game) y desde el paquete compilado (dist).
+const here = dirname(fileURLToPath(import.meta.url));
+const DEFAULT_PATH = [resolve(here, "../../config/economy.json"), resolve(here, "../config/economy.json")].find((p) => existsSync(p)) ?? resolve(here, "../config/economy.json");
 
 let current: EconomyConfig | null = null;
 

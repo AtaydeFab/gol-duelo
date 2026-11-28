@@ -1,0 +1,50 @@
+# Despliegue en la VM (Oracle Cloud Always Free). Ver DEPLOY.md.
+#   docker compose up -d
+services:
+  server:
+    image: ghcr.io/ataydefab/gol-duelo-server:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "2567"
+    expose:
+      - "2567"
+    # Para ajustar la economía sin publicar versión: edita ./economy.json y ejecuta
+    #   docker compose kill -s SIGHUP server
+    volumes:
+      - ./economy.json:/app/config/economy.json:ro
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [server]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Mantiene actualizada la IP del subdominio de DuckDNS (cada 5 minutos).
+  duckdns:
+    image: curlimages/curl:8.11.1
+    restart: unless-stopped
+    environment:
+      DUCKDNS_SUBDOMAIN: ${DUCKDNS_SUBDOMAIN}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'while true; do curl -fsS "https://www.duckdns.org/update?domains=$${DUCKDNS_SUBDOMAIN}&token=$${DUCKDNS_TOKEN}&ip=" && echo; sleep 300; done'
+
+volumes:
+  caddy_data:
+  caddy_config:

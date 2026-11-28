@@ -1,0 +1,10 @@
+# TLS automático con Let's Encrypt para el dominio de DuckDNS.
+# Los WebSocket (wss://) pasan sin configuración extra.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy server:2567
+}

@@ -45,3 +45,8 @@ Cosas que solo tú puedes hacer. El código ya está preparado para cada una; aq
 2. Google Cloud: crea una **cuenta de servicio**, descarga su JSON y, en Play Console → Usuarios y permisos, invítala con permiso para "Ver datos financieros" y "Gestionar pedidos y suscripciones".
 3. Despliega la Edge Function: `./scripts/sync-edge.sh`, luego `supabase secrets set GOOGLE_SERVICE_ACCOUNT_JSON="$(cat cuenta.json)" ANDROID_PACKAGE_NAME=com.ataydefab.golduelo` y `supabase functions deploy validate-purchase`.
 4. Las compras solo funcionan con la app instalada desde Play (prueba interna o cerrada) y con cuentas de prueba añadidas en "Pruebas de licencias".
+
+## Cómo desplegar el servidor (pendiente 4)
+
+Sigue `DEPLOY.md`: cuenta de Oracle Cloud (VM Ampere gratis), subdominio de DuckDNS, Docker + Caddy. Al final pon `VITE_SERVER_URL=wss://TU-SUBDOMINIO.duckdns.org` en las Variables de GitHub y vuelve a generar el AAB.
+Tras el primer run del workflow **Servidor**, la imagen queda en GitHub → Packages → `gol-duelo-server`; hazla pública o usa `docker login ghcr.io` en la VM.
