@@ -18,9 +18,29 @@ export const supabaseEnabled = (): boolean => !!(SUPA_URL && SUPA_KEY && !SUPA_U
 async function getSupabase(): Promise<SupabaseClient> {
   if (!supabase) {
     const { createClient } = await import("@supabase/supabase-js");
-    supabase = createClient(SUPA_URL!, SUPA_KEY!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    supabase = createClient(SUPA_URL!, SUPA_KEY!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: !isNative(), flowType: "pkce" } });
+    if (isNative()) void listenDeepLinks(supabase);
   }
   return supabase;
+}
+
+const NATIVE_REDIRECT = "com.ataydefab.golduelo://login";
+
+function isNative(): boolean {
+  return !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+}
+
+/** En Android el inicio con Google vuelve por el enlace com.ataydefab.golduelo://login?code=… */
+async function listenDeepLinks(sb: SupabaseClient): Promise<void> {
+  const { App } = await import("@capacitor/app");
+  await App.addListener("appUrlOpen", async ({ url }) => {
+    if (!url.startsWith(NATIVE_REDIRECT)) return;
+    const code = new URL(url.replace("com.ataydefab.golduelo://", "https://x/")).searchParams.get("code");
+    if (code) await sb.auth.exchangeCodeForSession(code);
+    const { Browser } = await import("@capacitor/browser");
+    await Browser.close().catch(() => undefined);
+    window.dispatchEvent(new Event("gol:session"));
+  });
 }
 
 let pending: Promise<string | null> | null = null;
@@ -77,14 +97,17 @@ export async function isAnonymous(): Promise<boolean> {
 export async function linkGoogle(): Promise<void> {
   if (!supabaseEnabled()) throw new Error("supabase_disabled");
   const sb = await getSupabase();
-  const redirectTo = (import.meta.env.VITE_AUTH_REDIRECT as string | undefined) ?? window.location.origin;
+  const native = isNative();
+  const redirectTo = native ? NATIVE_REDIRECT : ((import.meta.env.VITE_AUTH_REDIRECT as string | undefined) || window.location.origin);
   const { data } = await sb.auth.getUser();
-  if (data.user?.is_anonymous) {
-    const { error } = await sb.auth.linkIdentity({ provider: "google", options: { redirectTo } });
-    if (error) throw error;
-  } else {
-    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
-    if (error) throw error;
+  const options = { redirectTo, skipBrowserRedirect: native };
+  const res = data.user?.is_anonymous
+    ? await sb.auth.linkIdentity({ provider: "google", options })
+    : await sb.auth.signInWithOAuth({ provider: "google", options });
+  if (res.error) throw res.error;
+  if (native && res.data.url) {
+    const { Browser } = await import("@capacitor/browser");
+    await Browser.open({ url: res.data.url });
   }
 }
 

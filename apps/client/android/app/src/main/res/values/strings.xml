@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gol Duelo</string>
+    <string name="title_activity_main">Gol Duelo</string>
+    <string name="package_name">com.ataydefab.golduelo</string>
+    <string name="custom_url_scheme">com.ataydefab.golduelo</string>
+</resources>

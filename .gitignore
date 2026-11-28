@@ -17,3 +17,5 @@ apps/client/android/.gradle/
 apps/client/android/local.properties
 .vite/
 screenshots/
+apps/client/android/keystore.properties
+apps/client/android/app/release/

@@ -1,0 +1,124 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+// Arte original de Gol Duelo dibujado con Canvas 2D (ícono, splash y gráfico destacado).
+const c = document.getElementById("c");
+const g = c.getContext("2d");
+
+function sky(w, h) {
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#0b1d3a");
+  grad.addColorStop(0.62, "#2d6a9f");
+  grad.addColorStop(0.62, "#2f9e44");
+  grad.addColorStop(1, "#2b8a3e");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14; i++) {
+    g.fillStyle = i % 2 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)";
+    g.fillRect((i * w) / 14, h * 0.62, w / 14 + 1, h * 0.38);
+  }
+}
+
+function ball(x, y, r) {
+  g.save();
+  g.fillStyle = "rgba(0,0,0,0.25)";
+  g.beginPath(); g.ellipse(x, y + r * 1.05, r * 0.9, r * 0.2, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff";
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#222";
+  const pent = (px, py, pr) => {
+    g.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+      g.lineTo(px + Math.cos(a) * pr, py + Math.sin(a) * pr);
+    }
+    g.closePath(); g.fill();
+  };
+  pent(x, y, r * 0.32);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    pent(x + Math.cos(a) * r * 0.82, y + Math.sin(a) * r * 0.82, r * 0.22);
+  }
+  g.lineWidth = r * 0.06; g.strokeStyle = "#333";
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
+  g.restore();
+}
+
+function head(x, y, r, skin, hair, shirt, facing) {
+  g.save();
+  g.translate(x, y);
+  g.scale(facing, 1);
+  g.fillStyle = shirt;
+  g.beginPath(); g.roundRect(-r * 0.9, r * 0.55, r * 1.8, r * 1.0, r * 0.4); g.fill();
+  g.fillStyle = skin;
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+  g.fillStyle = hair;
+  for (let i = -3; i <= 3; i++) {
+    const bx = i * r * 0.27;
+    g.beginPath(); g.moveTo(bx - r * 0.2, -r * 0.55); g.lineTo(bx + r * 0.2, -r * 0.55); g.lineTo(bx + i * 3, -r * 1.25); g.closePath(); g.fill();
+  }
+  g.beginPath(); g.ellipse(0, -r * 0.55, r * 0.95, r * 0.38, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff";
+  g.beginPath(); g.ellipse(r * 0.45, -r * 0.05, r * 0.22, r * 0.27, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#1b1b1b";
+  g.beginPath(); g.arc(r * 0.55, -r * 0.02, r * 0.12, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#2b1d0e"; g.lineWidth = r * 0.08; g.lineCap = "round";
+  g.beginPath(); g.moveTo(r * 0.25, -r * 0.4); g.lineTo(r * 0.72, -r * 0.3); g.stroke();
+  g.strokeStyle = "#6b2b1b"; g.lineWidth = r * 0.07;
+  g.beginPath(); g.arc(r * 0.45, r * 0.35, r * 0.22, 0.2, 1.6); g.stroke();
+  g.restore();
+}
+
+function title(text, x, y, size) {
+  g.save();
+  g.font = `900 ${size}px "Arial Black", Arial, sans-serif`;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.lineJoin = "round";
+  g.lineWidth = size * 0.16; g.strokeStyle = "#0b1d3a"; g.strokeText(text, x, y);
+  g.fillStyle = "#ffd23f"; g.fillText(text, x, y);
+  g.restore();
+}
+
+window.draw = (kind) => {
+  if (kind === "icon" || kind === "store-icon") {
+    const s = kind === "icon" ? 1024 : 512;
+    c.width = c.height = s;
+    sky(s, s);
+    head(s * 0.33, s * 0.5, s * 0.2, "#f1c27d", "#ffd23f", "#ffd23f", 1);
+    ball(s * 0.7, s * 0.42, s * 0.15);
+    // Estela de movimiento
+    g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = s * 0.02; g.lineCap = "round";
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(s * (0.88 + i * 0.02), s * (0.36 + i * 0.05)); g.lineTo(s * (0.97), s * (0.36 + i * 0.05)); g.stroke(); }
+  } else if (kind === "icon-fg") {
+    c.width = c.height = 1024;
+    g.clearRect(0, 0, 1024, 1024);
+    head(380, 520, 170, "#f1c27d", "#ffd23f", "#ffd23f", 1);
+    ball(680, 450, 120);
+  } else if (kind === "icon-bg") {
+    c.width = c.height = 1024;
+    sky(1024, 1024);
+  } else if (kind === "splash") {
+    c.width = c.height = 2732;
+    const s = 2732;
+    g.fillStyle = "#0b1d3a"; g.fillRect(0, 0, s, s);
+    head(s * 0.42, s * 0.47, s * 0.07, "#f1c27d", "#ffd23f", "#ffd23f", 1);
+    ball(s * 0.57, s * 0.45, s * 0.05);
+    title("GOL DUELO", s / 2, s * 0.6, s * 0.06);
+  } else if (kind === "feature") {
+    c.width = 1024; c.height = 500;
+    sky(1024, 500);
+    // Gradas
+    g.fillStyle = "#23272f"; g.fillRect(0, 150, 1024, 160);
+    const colors = ["#e63946", "#f1faee", "#a8dadc", "#457b9d", "#ffd23f", "#f4a261", "#2a9d8f", "#9d4edd"];
+    for (let row = 0; row < 5; row++) for (let x = 8 + (row % 2) * 10; x < 1024; x += 20) {
+      g.fillStyle = colors[(x * 7 + row * 13) % colors.length]; g.fillRect(x - 6, 160 + row * 30 + 6, 12, 10);
+      g.fillStyle = "#e0ac69"; g.beginPath(); g.arc(x, 160 + row * 30, 5, 0, 7); g.fill();
+    }
+    head(230, 380, 85, "#f1c27d", "#ffd23f", "#ffd23f", 1);
+    head(800, 380, 85, "#8d5524", "#2b1d0e", "#9d4edd", -1);
+    ball(515, 300, 48);
+    title("GOL DUELO", 512, 80, 92);
+  }
+};
+</script></body></html>

@@ -10,6 +10,7 @@ export default tseslint.config(
       "**/coverage/**",
       "apps/android/**",
       "apps/client/android/**",
+      "apps/client/scripts/**",
       "**/playwright-report/**",
       "**/test-results/**",
       "supabase/functions/**",

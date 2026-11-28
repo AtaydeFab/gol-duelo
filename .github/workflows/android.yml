@@ -1,0 +1,121 @@
+name: Android
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Valores públicos del cliente (Variables del repositorio). Sin ellos la app usa el modo de desarrollo.
+      VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_PRIVACY_URL: ${{ vars.VITE_PRIVACY_URL }}
+      VITE_ADMOB_APP_ID: ${{ vars.VITE_ADMOB_APP_ID }}
+      VITE_ADMOB_REWARDED_ID: ${{ vars.VITE_ADMOB_REWARDED_ID }}
+      VITE_ADMOB_INTERSTITIAL_ID: ${{ vars.VITE_ADMOB_INTERSTITIAL_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - name: Versión
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then NAME="${GITHUB_REF#refs/tags/v}"; else NAME="0.0.${GITHUB_RUN_NUMBER}"; fi
+          echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
+      - name: Build web y sincronizar Capacitor
+        working-directory: apps/client
+        run: |
+          pnpm build
+          pnpm exec cap sync android
+      - name: Keystore
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Compilar AAB y APK
+        working-directory: apps/client/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon bundleRelease assembleRelease assembleDebug
+      - name: Verificar alineación de 16 KB
+        run: |
+          ZIPALIGN=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)zipalign
+          $ZIPALIGN -c -P 16 -v 4 apps/client/android/app/build/outputs/apk/release/app-release.apk | tail -1
+      - name: Resumen
+        run: |
+          {
+            echo "## Gol Duelo ${VERSION_NAME} (código ${VERSION_CODE})"
+            if [ "${{ steps.keystore.outputs.signed }}" = "true" ]; then
+              echo "✅ AAB firmado con el keystore de release (listo para Play Console)."
+            else
+              echo "⚠️ **Falta el keystore**: se firmó con la llave de depuración. No sirve para Play Store."
+              echo "Genera uno con \`scripts/create-keystore.sh\` y sube ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD a los Secrets."
+            fi
+            [ -z "$VITE_SERVER_URL" ] && echo "⚠️ Falta la variable VITE_SERVER_URL: la app no tendrá juego en línea."
+            [ -z "$VITE_SUPABASE_URL" ] && echo "⚠️ Faltan las variables de Supabase: las cuentas serán de invitado."
+            true
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gol-duelo-aab
+          path: apps/client/android/app/build/outputs/bundle/release/*.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gol-duelo-apk
+          path: |
+            apps/client/android/app/build/outputs/apk/release/*.apk
+            apps/client/android/app/build/outputs/apk/debug/*.apk
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gol-duelo-apk
+          path: apk
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulador y prueba de humo
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: ./scripts/android-smoke.sh "$(find apk -name 'app-debug.apk' | head -1)" 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-smoke
+          path: android-smoke
