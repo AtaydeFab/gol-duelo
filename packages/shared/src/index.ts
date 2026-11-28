@@ -1,2 +1,11 @@
 export const GAME_NAME = "Gol Duelo";
 export const VERSION = "0.1.0";
+
+export * from "./sim/constants";
+export * from "./sim/types";
+export * from "./sim/input";
+export * from "./sim/geometry";
+export * from "./sim/powerups";
+export * from "./sim/match";
+export * from "./characters";
+export * from "./util/rng";

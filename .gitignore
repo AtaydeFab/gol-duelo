@@ -16,3 +16,4 @@ apps/client/android/build/
 apps/client/android/.gradle/
 apps/client/android/local.properties
 .vite/
+screenshots/

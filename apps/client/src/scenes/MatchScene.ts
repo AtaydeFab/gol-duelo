@@ -1,0 +1,184 @@
+import Phaser from "phaser";
+import {
+  defaultMatchConfig,
+  FIELD_W,
+  getCharacter,
+  statsFor,
+  POWERUPS_CONFIG,
+  type MatchConfig,
+  type MatchEvent,
+  type MatchState,
+  type Side,
+} from "@gol/shared";
+import { t } from "../i18n";
+import { formatClock } from "../format";
+import { CombinedSource, isTouchDevice, KeyboardSource, P1_KEYS, P2_KEYS, TouchSource, type InputSource } from "../game/controls";
+import { LocalDriver, type MatchDriver } from "../game/LocalDriver";
+import { MatchView, POWERUP_COLORS, POWERUP_ICONS } from "../game/MatchView";
+import { button, textStyle } from "../game/ui";
+
+export type MatchMode = "local2p";
+
+export interface MatchSceneData {
+  mode: MatchMode;
+  characters: [string, string];
+  levels?: [number, number];
+  seed?: number;
+}
+
+export class MatchScene extends Phaser.Scene {
+  private driver!: MatchDriver;
+  private view!: MatchView;
+  private data0!: MatchSceneData;
+  private scoreText!: Phaser.GameObjects.Text;
+  private clockText!: Phaser.GameObjects.Text;
+  private periodText!: Phaser.GameObjects.Text;
+  private bannerText!: Phaser.GameObjects.Text;
+  private chargeBars: Phaser.GameObjects.Graphics[] = [];
+  private ended = false;
+
+  constructor() {
+    super("Match");
+  }
+
+  init(data: MatchSceneData): void {
+    this.data0 = data;
+    this.ended = false;
+    this.chargeBars = [];
+  }
+
+  create(): void {
+    const d = this.data0;
+    const levels = d.levels ?? [1, 1];
+    const config: MatchConfig = defaultMatchConfig(
+      [
+        { stats: statsFor(d.characters[0], levels[0]), ability: getCharacter(d.characters[0]).ability },
+        { stats: statsFor(d.characters[1], levels[1]), ability: getCharacter(d.characters[1]).ability },
+      ],
+      d.seed ?? (Date.now() >>> 0),
+    );
+    this.view = new MatchView(this, d.characters);
+    this.driver = new LocalDriver(config, this.makeSources());
+    this.createHud();
+    this.registry.set("match", () => this.driver.cur);
+    this.events.once("shutdown", () => {
+      this.driver.destroy();
+      this.registry.remove("match");
+    });
+  }
+
+  private makeSources(): [InputSource, InputSource] {
+    const p1: InputSource[] = [new KeyboardSource(this, P1_KEYS)];
+    if (isTouchDevice()) p1.push(new TouchSource(this));
+    return [new CombinedSource(p1), new KeyboardSource(this, P2_KEYS)];
+  }
+
+  private createHud(): void {
+    const cx = FIELD_W / 2;
+    const panel = this.add.graphics().setDepth(50);
+    panel.fillStyle(0x0b1d3a, 0.85);
+    panel.fillRoundedRect(cx - 150, 10, 300, 92, 20);
+    panel.lineStyle(3, 0xffffff, 0.6);
+    panel.strokeRoundedRect(cx - 150, 10, 300, 92, 20);
+    this.scoreText = this.add.text(cx, 44, "0 - 0", textStyle(44)).setOrigin(0.5).setDepth(51);
+    this.clockText = this.add.text(cx, 84, "1:30", textStyle(22, "#ffd23f")).setOrigin(0.5).setDepth(51);
+    this.periodText = this.add.text(cx, 122, "", textStyle(22, "#ffd23f")).setOrigin(0.5).setDepth(51);
+    this.bannerText = this.add.text(cx, 300, "", textStyle(96, "#ffd23f")).setOrigin(0.5).setDepth(60).setAlpha(0);
+
+    for (const s of [0, 1] as const) {
+      const ch = getCharacter(this.data0.characters[s]);
+      const x = s === 0 ? 30 : FIELD_W - 30;
+      this.add.text(x, 22, t(ch.nameKey), textStyle(26)).setOrigin(s === 0 ? 0 : 1, 0).setDepth(51);
+      this.add
+        .text(s === 0 ? x + 250 : x - 250, 72, POWERUP_ICONS[ch.ability], textStyle(22))
+        .setOrigin(0.5)
+        .setDepth(52);
+      this.chargeBars.push(this.add.graphics().setDepth(51));
+    }
+  }
+
+  private updateHud(state: MatchState): void {
+    this.scoreText.setText(`${state.score[0]} - ${state.score[1]}`);
+    this.clockText.setText(state.period === "penalties" ? `${state.penalty!.goals[0]} - ${state.penalty!.goals[1]}` : formatClock(state.timeLeft));
+    this.periodText.setText(state.period === "golden" ? t("hud.golden") : state.period === "penalties" ? t("hud.penalties") : "");
+    for (const s of [0, 1] as const) {
+      const g = this.chargeBars[s]!;
+      const p = state.players[s];
+      const frac = p.charge / POWERUPS_CONFIG.charge.max;
+      const x = s === 0 ? 30 : FIELD_W - 30 - 220;
+      g.clear();
+      g.fillStyle(0x000000, 0.45);
+      g.fillRoundedRect(x, 62, 220, 20, 10);
+      const full = frac >= 1;
+      const color = full ? (state.tick % 10 < 5 ? 0xffffff : POWERUP_COLORS[p.ability]) : POWERUP_COLORS[p.ability];
+      g.fillStyle(color, 1);
+      const w = Math.max(0, 216 * frac);
+      if (s === 0) g.fillRoundedRect(x + 2, 64, w, 16, 8);
+      else g.fillRoundedRect(x + 218 - w, 64, w, 16, 8);
+    }
+  }
+
+  private banner(text: string, color = "#ffd23f"): void {
+    this.bannerText.setText(text).setColor(color).setAlpha(1).setScale(0.3);
+    this.tweens.killTweensOf(this.bannerText);
+    this.tweens.add({ targets: this.bannerText, scale: 1, duration: 350, ease: "Back.Out" });
+    this.tweens.add({ targets: this.bannerText, alpha: 0, delay: 1300, duration: 400 });
+  }
+
+  private handleEvent(e: MatchEvent): void {
+    switch (e.type) {
+      case "goal":
+        this.banner(t("match.goal"));
+        this.cameras.main.shake(300, 0.01);
+        this.goalBurst(e.scorer);
+        break;
+      case "whistle":
+        if (e.reason === "golden") this.banner(t("hud.golden"));
+        if (e.reason === "penalties") this.banner(t("hud.penalties"));
+        break;
+      case "kick":
+        if (e.power > 1100) this.cameras.main.shake(80, 0.004);
+        break;
+      case "ended":
+        this.showEnd(e.winner);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private goalBurst(scorer: Side): void {
+    const x = scorer === 0 ? FIELD_W - 60 : 60;
+    const p = this.add.particles(x, 520, "particle", {
+      speed: { min: 200, max: 600 },
+      angle: { min: 200, max: 340 },
+      gravityY: 900,
+      lifespan: 1400,
+      scale: { start: 1.4, end: 0.3 },
+      tint: [0xffd23f, 0xe63946, 0x48cae4, 0x8ac926, 0xffffff],
+      quantity: 60,
+      emitting: false,
+    }).setDepth(40);
+    p.explode(80);
+    this.time.delayedCall(1600, () => p.destroy());
+  }
+
+  private showEnd(winner: Side | null): void {
+    if (this.ended) return;
+    this.ended = true;
+    const cx = FIELD_W / 2;
+    const msg = winner === null ? t("match.draw") : winner === 0 ? t("match.p1wins") : t("match.p2wins");
+    const shade = this.add.rectangle(cx, 360, FIELD_W, 720, 0x000000, 0.55).setDepth(70);
+    shade.setInteractive();
+    this.add.text(cx, 250, msg, textStyle(64, "#ffd23f")).setOrigin(0.5).setDepth(71).setName("result-text");
+    button(this, cx - 180, 420, t("match.rematch"), () => this.scene.restart(this.data0), { testId: "btn-rematch" }).setDepth(71);
+    button(this, cx + 180, 420, t("match.menu"), () => this.scene.start("Menu"), { color: 0x457b9d, testId: "btn-menu" }).setDepth(71);
+  }
+
+  override update(_time: number, delta: number): void {
+    const events = this.driver.update(delta);
+    for (const e of events) this.handleEvent(e);
+    this.view.render(this.driver.prev, this.driver.cur, this.driver.alpha);
+    this.updateHud(this.driver.cur);
+  }
+}

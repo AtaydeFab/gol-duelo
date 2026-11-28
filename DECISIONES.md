@@ -9,3 +9,10 @@ Registro de decisiones tomadas de forma autónoma (fecha, decisión, motivo).
 | 2026-11-28 | Phaser 3.90 (no Phaser 4). | El plan pide Phaser 3; 3.90 es la última versión estable de esa rama. |
 | 2026-11-28 | Vitest 3.2 + Vite 6 en lugar de las últimas mayores. | Versiones maduras y compatibles entre sí; menos riesgo de roturas. |
 | 2026-11-28 | ESLint 9 con configuración plana y typescript-eslint. | Estándar actual; un solo archivo en la raíz para todo el monorepo. |
+| 2026-11-28 | Física propia a 30 ticks/s con 2 subpasos (dt = 1/60 s), solo con + − × ÷ y raíz cuadrada (sin trigonometría). | Esas operaciones son exactas en IEEE 754, así cliente y servidor obtienen el mismo resultado bit a bit. |
+| 2026-11-28 | Cada jugador mira siempre hacia la portería rival (estilo "cabezones"). La chilena es una patada en el aire con la pelota por encima. | Controles simples para táctil (4 botones) y la mecánica del género. |
+| 2026-11-28 | El reloj se detiene durante la celebración de gol. | Que celebrar no le quite tiempo a quien va perdiendo. |
+| 2026-11-28 | Penales: 3 por jugador y hasta 5 rondas de muerte súbita; si siguen empatados, el partido queda en empate. Cada tiro dura 5 s y es fallado si el portero despeja la pelota más allá del medio campo. | El plan dice "penales o empate"; así se juegan con la misma física y los bots también pueden jugarlos. |
+| 2026-11-28 | El arte se dibuja por código con Phaser Graphics y se convierte en texturas al iniciar. | Arte 100 % original, sin archivos externos ni licencias. El estadio se pinta una vez como textura para no redibujarlo cada cuadro. |
+| 2026-11-28 | Ganchos de prueba de solo lectura en `window.__gol` (escenas activas, posición de botones, estado). | Playwright hace clic con el ratón real sobre el canvas sin depender de coordenadas fijas. |
+| 2026-11-28 | Playwright 1.49.1. | Coincide con el Chromium ya descargado en la máquina; en CI se instala con `playwright install`. |

@@ -1,0 +1,139 @@
+import Phaser from "phaser";
+import { BALL_R, CHARACTERS, GOAL_HEIGHT, GOAL_LINE_L, PLAYER_R, type CharacterDef } from "@gol/shared";
+
+/**
+ * Todo el arte del juego se dibuja por código (sin imágenes externas).
+ * Ver ASSETS.md.
+ */
+
+const CHAR_SIZE = PLAYER_R * 2 + 16;
+
+export const charTextureKey = (id: string) => `char-${id}`;
+
+function drawHair(g: Phaser.GameObjects.Graphics, c: CharacterDef, cx: number, cy: number, r: number) {
+  g.fillStyle(c.palette.hair, 1);
+  switch (c.hairStyle) {
+    case "spiky":
+      for (let i = -3; i <= 3; i++) {
+        const bx = cx + i * r * 0.26;
+        g.fillTriangle(bx - r * 0.18, cy - r * 0.55, bx + r * 0.18, cy - r * 0.55, bx + i * 2, cy - r * 1.18);
+      }
+      g.fillEllipse(cx, cy - r * 0.55, r * 1.8, r * 0.7);
+      break;
+    case "round":
+      g.fillEllipse(cx, cy - r * 0.5, r * 1.95, r * 1.05);
+      break;
+    case "mohawk":
+      for (let i = -2; i <= 2; i++) g.fillTriangle(cx + i * 7 - 7, cy - r * 0.8, cx + i * 7 + 7, cy - r * 0.8, cx + i * 7 + 4, cy - r * 1.3);
+      g.fillRect(cx - 10, cy - r * 0.98, 20, r * 0.3);
+      break;
+    case "long":
+      g.fillEllipse(cx, cy - r * 0.45, r * 2.05, r * 1.1);
+      g.fillRect(cx - r * 1.02, cy - r * 0.45, r * 0.42, r * 1.0);
+      break;
+    case "cap":
+      g.fillEllipse(cx, cy - r * 0.55, r * 1.9, r * 0.95);
+      g.fillStyle(c.palette.shirt, 1);
+      g.fillEllipse(cx, cy - r * 0.62, r * 1.95, r * 0.8);
+      g.fillRoundedRect(cx + r * 0.3, cy - r * 0.42, r * 0.95, r * 0.18, 4);
+      break;
+    case "bald":
+      g.fillStyle(0xffffff, 0.25);
+      g.fillEllipse(cx - r * 0.3, cy - r * 0.6, r * 0.5, r * 0.25);
+      break;
+  }
+}
+
+/** Dibuja un personaje mirando a la derecha: torso con camiseta y cabeza grande. */
+export function drawCharacter(g: Phaser.GameObjects.Graphics, c: CharacterDef, cx: number, cy: number, scale = 1) {
+  const R = PLAYER_R * scale;
+  // Torso
+  g.fillStyle(c.palette.shirt, 1);
+  g.fillRoundedRect(cx - R * 0.62, cy + R * 0.18, R * 1.24, R * 0.72, R * 0.3);
+  g.fillStyle(c.palette.shorts, 1);
+  g.fillRoundedRect(cx - R * 0.5, cy + R * 0.72, R * 1.0, R * 0.26, R * 0.1);
+  g.fillStyle(0xffffff, 0.35);
+  g.fillRect(cx - R * 0.08, cy + R * 0.25, R * 0.16, R * 0.45);
+  // Cabeza
+  const hr = R * 0.66;
+  const hy = cy - R * 0.25;
+  g.fillStyle(0x000000, 0.18);
+  g.fillCircle(cx + 2, hy + 3, hr);
+  g.fillStyle(c.palette.skin, 1);
+  g.fillCircle(cx, hy, hr);
+  // Oreja
+  g.fillCircle(cx - hr * 0.9, hy + hr * 0.1, hr * 0.2);
+  drawHair(g, c, cx, hy, hr);
+  // Ojo (mira a la derecha)
+  g.fillStyle(0xffffff, 1);
+  g.fillEllipse(cx + hr * 0.45, hy - hr * 0.05, hr * 0.42, hr * 0.5);
+  g.fillStyle(0x1b1b1b, 1);
+  g.fillCircle(cx + hr * 0.55, hy - hr * 0.02, hr * 0.12);
+  // Ceja
+  g.lineStyle(3 * scale, 0x2b1d0e, 1);
+  g.lineBetween(cx + hr * 0.25, hy - hr * 0.38, cx + hr * 0.7, hy - hr * 0.3);
+  // Boca
+  g.lineStyle(2.5 * scale, 0x6b2b1b, 1);
+  g.beginPath();
+  g.arc(cx + hr * 0.45, hy + hr * 0.35, hr * 0.2, 0.2, 1.6);
+  g.strokePath();
+}
+
+function makeTexture(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void) {
+  if (scene.textures.exists(key)) return;
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  draw(g);
+  g.generateTexture(key, w, h);
+  g.destroy();
+}
+
+export function generateTextures(scene: Phaser.Scene) {
+  for (const c of CHARACTERS) {
+    makeTexture(scene, charTextureKey(c.id), CHAR_SIZE, CHAR_SIZE, (g) => drawCharacter(g, c, CHAR_SIZE / 2, CHAR_SIZE / 2));
+  }
+
+  makeTexture(scene, "shoe", 40, 22, (g) => {
+    g.fillStyle(0x222222, 1);
+    g.fillRoundedRect(2, 4, 34, 14, 7);
+    g.fillStyle(0xffffff, 1);
+    g.fillRect(8, 15, 24, 3);
+  });
+
+  const d = BALL_R * 2 + 4;
+  makeTexture(scene, "ball", d, d, (g) => {
+    const c = d / 2;
+    g.fillStyle(0x000000, 0.25);
+    g.fillCircle(c + 1, c + 1, BALL_R);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(c, c, BALL_R);
+    g.fillStyle(0x222222, 1);
+    const pent = (px: number, py: number, r: number) => {
+      const pts: Phaser.Types.Math.Vector2Like[] = [];
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        pts.push({ x: px + Math.cos(a) * r, y: py + Math.sin(a) * r });
+      }
+      g.fillPoints(pts, true);
+    };
+    pent(c, c, BALL_R * 0.32);
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+      pent(c + Math.cos(a) * BALL_R * 0.82, c + Math.sin(a) * BALL_R * 0.82, BALL_R * 0.22);
+    }
+    g.lineStyle(1.5, 0x333333, 1);
+    g.strokeCircle(c, c, BALL_R);
+  });
+
+  makeTexture(scene, "net", GOAL_LINE_L, GOAL_HEIGHT, (g) => {
+    g.fillStyle(0xffffff, 0.08);
+    g.fillRect(0, 0, GOAL_LINE_L, GOAL_HEIGHT);
+    g.lineStyle(1, 0xffffff, 0.35);
+    for (let x = 0; x <= GOAL_LINE_L; x += 12) g.lineBetween(x, 0, x, GOAL_HEIGHT);
+    for (let y = 0; y <= GOAL_HEIGHT; y += 12) g.lineBetween(0, y, GOAL_LINE_L, y);
+  });
+
+  makeTexture(scene, "particle", 8, 8, (g) => {
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(4, 4, 4);
+  });
+}
