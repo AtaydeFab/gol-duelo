@@ -22,3 +22,5 @@ Registro de decisiones tomadas de forma autónoma (fecha, decisión, motivo).
 | 2026-11-28 | La bola de fuego ya no atraviesa al rival: lo aturde 0,4 s y se apaga. El escudo dura 2,5 s y el congelamiento 1,5 s. | Atravesar al rival hacía imparable al personaje con fuego (71 % de victorias). |
 | 2026-11-28 | En el tutorial el rival queda quieto al fondo de la portería izquierda. | Así el jugador aprende sin presión y el tutorial es automatizable. |
 | 2026-11-28 | `?renderer=canvas` fuerza Canvas 2D. | Para dispositivos o navegadores sin buena GPU. |
+| 2026-11-28 | Power-ups en `config/powerups.json`, validado al arrancar con `validatePowerupsConfig`; los efectos se guardan como ticks restantes en cada jugador. | Ajustable sin tocar código y el estado sigue siendo serializable y determinista. |
+| 2026-11-28 | Corregido: la pelota rodando perdía velocidad como si botara en cada subpaso. Ahora solo se frena al botar (vy > 60). | Bug encontrado por la prueba del escudo. El equilibrio se mantuvo (43–59 %). |

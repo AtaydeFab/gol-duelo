@@ -339,8 +339,12 @@ function substep(state: MatchState, events: MatchEvent[], live: boolean): void {
     ball.y = C.GROUND_Y - C.BALL_R;
     if (ball.vy > 0) {
       if (ball.vy > 250) events.push({ type: "bounce", strength: Math.min(1, ball.vy / 1200) });
-      ball.vy = ball.vy > 60 ? -ball.vy * C.BALL_REST_GROUND : 0;
-      ball.vx *= C.BALL_GROUND_IMPACT_KEEP;
+      if (ball.vy > 60) {
+        ball.vy = -ball.vy * C.BALL_REST_GROUND;
+        ball.vx *= C.BALL_GROUND_IMPACT_KEEP;
+      } else {
+        ball.vy = 0;
+      }
     }
     ball.vx *= 1 - C.BALL_GROUND_FRICTION * dt;
   }

@@ -39,6 +39,7 @@ export class MatchScene extends Phaser.Scene {
   private periodText!: Phaser.GameObjects.Text;
   private bannerText!: Phaser.GameObjects.Text;
   private chargeBars: Phaser.GameObjects.Graphics[] = [];
+  private effectIcons: Phaser.GameObjects.Text[][] = [];
   private ended = false;
 
   constructor() {
@@ -49,6 +50,7 @@ export class MatchScene extends Phaser.Scene {
     this.data0 = data;
     this.ended = false;
     this.chargeBars = [];
+    this.effectIcons = [];
     this.pauseOverlay = [];
   }
 
@@ -115,6 +117,18 @@ export class MatchScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(52);
       this.chargeBars.push(this.add.graphics().setDepth(51));
+      const icons: Phaser.GameObjects.Text[] = [];
+      for (let i = 0; i < 4; i++) {
+        icons.push(
+          this.add
+            .text(s === 0 ? 40 + i * 44 : FIELD_W - 40 - i * 44, 112, "", textStyle(20))
+            .setOrigin(0.5)
+            .setDepth(52)
+            .setBackgroundColor("#00000088")
+            .setPadding(6, 4, 6, 4),
+        );
+      }
+      this.effectIcons.push(icons);
     }
   }
 
@@ -138,7 +152,31 @@ export class MatchScene extends Phaser.Scene {
     this.pauseOverlay = [shade, title, resume, quit];
   }
 
+  private updateEffects(state: MatchState): void {
+    for (const s of [0, 1] as const) {
+      const active = (Object.keys(state.players[s].effects) as (keyof typeof POWERUP_ICONS | "frozen" | "stun")[]).filter((k) => (state.players[s].effects[k] ?? 0) > 0);
+      const icons = this.effectIcons[s]!;
+      icons.forEach((icon, i) => {
+        const id = active[i];
+        if (!id) {
+          icon.setVisible(false);
+          return;
+        }
+        const label = id === "frozen" ? "❄" : id === "stun" ? "✶" : POWERUP_ICONS[id];
+        const color = id === "frozen" ? 0x48cae4 : id === "stun" ? 0xff7b00 : POWERUP_COLORS[id];
+        icon.setVisible(true).setText(label).setColor("#" + color.toString(16).padStart(6, "0"));
+      });
+    }
+  }
+
+  private floatText(side: Side, text: string, color: number): void {
+    const pos = this.view.playerPosition(side);
+    const txt = this.add.text(pos.x, pos.y - 80, text, textStyle(26, "#" + color.toString(16).padStart(6, "0"))).setOrigin(0.5).setDepth(45);
+    this.tweens.add({ targets: txt, y: pos.y - 150, alpha: 0, duration: 1200, onComplete: () => txt.destroy() });
+  }
+
   private updateHud(state: MatchState): void {
+    this.updateEffects(state);
     this.scoreText.setText(`${state.score[0]} - ${state.score[1]}`);
     this.clockText.setText(state.period === "penalties" ? `${state.penalty!.goals[0]} - ${state.penalty!.goals[1]}` : formatClock(state.timeLeft));
     this.periodText.setText(state.period === "golden" ? t("hud.golden") : state.period === "penalties" ? t("hud.penalties") : "");
@@ -183,6 +221,17 @@ export class MatchScene extends Phaser.Scene {
         break;
       case "ended":
         this.showEnd(e.winner);
+        break;
+      case "pickup":
+      case "ability":
+        this.floatText(e.side, t("power." + e.powerup), POWERUP_COLORS[e.powerup]);
+        if (e.side === 0) vibrate(20);
+        break;
+      case "frozen":
+        this.floatText(e.side, "❄", 0x48cae4);
+        break;
+      case "shieldBlock":
+        this.cameras.main.flash(120, 144, 224, 239);
         break;
       default:
         break;

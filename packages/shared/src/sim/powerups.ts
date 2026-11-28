@@ -23,9 +23,45 @@ export interface PowerupsConfig {
   powerups: Record<PowerupId, PowerupDef>;
 }
 
-export const POWERUPS_CONFIG: PowerupsConfig = rawConfig as unknown as PowerupsConfig;
+/** Todos los power-ups que el motor sabe aplicar. Al añadir uno nuevo, agrégalo aquí y en `PowerupId`. */
+export const KNOWN_POWERUPS: readonly PowerupId[] = ["sprint", "powerShot", "fireShot", "freeze", "bigGoal", "smallGoal", "superJump", "shield", "magnet"];
 
-export const POWERUP_IDS = Object.keys(POWERUPS_CONFIG.powerups) as PowerupId[];
+/** Comprueba que un archivo de configuración de power-ups sea válido. Devuelve la lista de errores (vacía si está bien). */
+export function validatePowerupsConfig(cfg: PowerupsConfig): string[] {
+  const errors: string[] = [];
+  const pos = (v: unknown, name: string) => {
+    if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) errors.push(`${name} debe ser un número > 0`);
+  };
+  pos(cfg.spawn?.intervalSeconds, "spawn.intervalSeconds");
+  pos(cfg.spawn?.lifetimeSeconds, "spawn.lifetimeSeconds");
+  pos(cfg.spawn?.radius, "spawn.radius");
+  if (!(cfg.spawn?.firstAfterSeconds >= 0)) errors.push("spawn.firstAfterSeconds debe ser >= 0");
+  if (!(cfg.spawn?.maxOnField >= 1)) errors.push("spawn.maxOnField debe ser >= 1");
+  pos(cfg.charge?.max, "charge.max");
+  for (const id of KNOWN_POWERUPS) {
+    const d = cfg.powerups?.[id];
+    if (!d) {
+      errors.push(`falta el power-up "${id}"`);
+      continue;
+    }
+    pos(d.durationSeconds, `${id}.durationSeconds`);
+    if (!(d.weight >= 0)) errors.push(`${id}.weight debe ser >= 0`);
+    if (d.target !== "self" && d.target !== "opponent") errors.push(`${id}.target debe ser "self" u "opponent"`);
+  }
+  for (const id of Object.keys(cfg.powerups ?? {})) {
+    if (!KNOWN_POWERUPS.includes(id as PowerupId)) errors.push(`power-up desconocido "${id}" (añádelo a KNOWN_POWERUPS y a sim/powerups.ts)`);
+  }
+  if (KNOWN_POWERUPS.every((id) => (cfg.powerups?.[id]?.weight ?? 0) === 0)) errors.push("al menos un power-up debe tener weight > 0");
+  return errors;
+}
+
+export const POWERUPS_CONFIG: PowerupsConfig = rawConfig as unknown as PowerupsConfig;
+{
+  const errs = validatePowerupsConfig(POWERUPS_CONFIG);
+  if (errs.length) throw new Error(`config/powerups.json inválido: ${errs.join("; ")}`);
+}
+
+export const POWERUP_IDS = KNOWN_POWERUPS;
 
 const def = (id: PowerupId): PowerupDef => POWERUPS_CONFIG.powerups[id];
 

@@ -32,3 +32,4 @@ pnpm test         # solo pruebas
 - `BITACORA.md`: qué se hizo en cada sesión.
 - `PENDIENTES_USUARIO.md`: lo que solo puede hacer el dueño (cuentas, llaves, pagos).
 - `ASSETS.md`: origen y licencia de cada recurso gráfico o de audio.
+- `docs-dev/POWERUPS.md`: power-ups y cómo añadir uno nuevo.
