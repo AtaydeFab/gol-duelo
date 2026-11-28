@@ -311,14 +311,16 @@ function substep(state: MatchState, events: MatchEvent[], live: boolean): void {
       const dx = tx - ball.x;
       const dy = ty - ball.y;
       const d = Math.sqrt(dx * dx + dy * dy);
-      if (d < radius && d > 1) {
+      // No frena sus propios tiros: solo atrae si la pelota no sale disparada hacia adelante.
+      const outgoing = ball.vx * attackDir(s) > 350;
+      if (d < radius && d > 1 && !outgoing) {
         ball.vx += (dx / d) * strength * dt;
         ball.vy += (dy / d) * strength * dt;
       }
     }
   }
 
-  const gravity = ball.fire > 0 ? C.BALL_GRAVITY * 0.25 : C.BALL_GRAVITY;
+  const gravity = ball.fire > 0 ? C.BALL_GRAVITY * 0.45 : C.BALL_GRAVITY;
   ball.vy += gravity * dt;
   const drag = 1 - C.BALL_AIR_DRAG * dt;
   ball.vx *= drag;
@@ -338,6 +340,7 @@ function substep(state: MatchState, events: MatchEvent[], live: boolean): void {
     if (ball.vy > 0) {
       if (ball.vy > 250) events.push({ type: "bounce", strength: Math.min(1, ball.vy / 1200) });
       ball.vy = ball.vy > 60 ? -ball.vy * C.BALL_REST_GROUND : 0;
+      ball.vx *= C.BALL_GROUND_IMPACT_KEEP;
     }
     ball.vx *= 1 - C.BALL_GROUND_FRICTION * dt;
   }
@@ -434,7 +437,7 @@ function collidePlayerBall(state: MatchState, s: Side, events: MatchEvent[]): vo
       } else {
         const low = dyf > -8;
         ux = dir;
-        uy = low ? -0.62 : -0.22;
+        uy = low ? C.KICK_LIFT_LOW : C.KICK_LIFT_HIGH;
         const inv = 1 / Math.sqrt(ux * ux + uy * uy);
         ux *= inv;
         uy *= inv;
@@ -473,13 +476,13 @@ function collidePlayerBall(state: MatchState, s: Side, events: MatchEvent[]): vo
   const min = C.PLAYER_R + C.BALL_R;
   if (d2 >= min * min) return;
 
-  // La bola de fuego atraviesa y aturde al rival.
+  // La bola de fuego aturde al rival que la toca (y se apaga).
   if (ball.fire > 0 && ball.lastTouch !== -1 && ball.lastTouch !== s) {
     if (!hasEffect(p, "stun")) {
       p.effects.stun = stunTicks();
       events.push({ type: "frozen", side: s });
     }
-    return;
+    ball.fire = 0;
   }
 
   const d = Math.sqrt(d2) || 1e-6;

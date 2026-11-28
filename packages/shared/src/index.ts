@@ -9,3 +9,5 @@ export * from "./sim/powerups";
 export * from "./sim/match";
 export * from "./characters";
 export * from "./util/rng";
+export * from "./ai/bot";
+export * from "./ai/simulate";

@@ -3,12 +3,15 @@ import { FIELD_H, FIELD_W, GAME_NAME } from "@gol/shared";
 import { BootScene } from "./scenes/BootScene";
 import { MenuScene } from "./scenes/MenuScene";
 import { MatchScene } from "./scenes/MatchScene";
+import { TutorialScene } from "./scenes/TutorialScene";
 import { installTestHooks } from "./testHooks";
 
 document.title = GAME_NAME;
 
+const params = new URLSearchParams(location.search);
 const game = new Phaser.Game({
-  type: Phaser.AUTO,
+  // ?renderer=canvas fuerza Canvas 2D (más rápido en navegadores sin GPU, como las pruebas E2E).
+  type: params.get("renderer") === "canvas" ? Phaser.CANVAS : Phaser.AUTO,
   parent: "game",
   width: FIELD_W,
   height: FIELD_H,
@@ -16,7 +19,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 4 },
   render: { antialias: true },
-  scene: [BootScene, MenuScene, MatchScene],
+  scene: [BootScene, MenuScene, MatchScene, TutorialScene],
 });
 
 installTestHooks(game);

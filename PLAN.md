@@ -92,7 +92,7 @@ Requisitos Android:
 
 - [x] F1. Monorepo, TypeScript, lint, Vitest, CI básico, README.
 - [x] F2. Física y reglas en `shared` con pruebas. Partido local de 2 jugadores en el mismo navegador.
-- [ ] F3. IA del bot (3 niveles) y modo entrenamiento. Tutorial.
+- [x] F3. IA del bot (3 niveles) y modo entrenamiento. Tutorial.
 - [ ] F4. Power-ups con pruebas, configurables por archivo.
 - [ ] F5. Servidor Colyseus: sala 1v1 autoritativa, predicción y reconciliación, reconexión, bot de respaldo a los 8 s, amistoso con código. Pruebas de servidor y de carga.
 - [ ] F6. Supabase: esquema SQL con migraciones y RLS, login anónimo + Google, perfil, trofeos, ligas, ranking global y por país.

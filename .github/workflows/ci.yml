@@ -26,6 +26,8 @@ jobs:
         run: pnpm typecheck
       - name: Pruebas unitarias y de servidor
         run: pnpm test
+      - name: Simulación corta (200 partidos bot contra bot)
+        run: pnpm --filter @gol/shared sim 200
       - name: Build web
         run: pnpm build
 

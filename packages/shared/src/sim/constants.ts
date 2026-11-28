@@ -32,13 +32,18 @@ export const BALL_REST_PLAYER = 0.55;
 export const BALL_AIR_DRAG = 0.12;
 export const BALL_GROUND_FRICTION = 0.9;
 export const BALL_MAX_SPEED = 1800;
+/** Fracción de velocidad horizontal que conserva la pelota al botar. */
+export const BALL_GROUND_IMPACT_KEEP = 0.86;
 
 /** Patada: duración en ticks, ventana activa y enfriamiento. */
 export const KICK_TICKS = 8;
 export const KICK_ACTIVE_TICKS = 5;
 export const KICK_COOLDOWN_TICKS = 12;
 export const KICK_REACH = 36;
-export const KICK_POWER = 980;
+export const KICK_POWER = 860;
+/** Componente vertical (hacia arriba) de la patada según si la pelota está baja o a media altura. */
+export const KICK_LIFT_LOW = -0.75;
+export const KICK_LIFT_HIGH = -0.25;
 export const HEADER_POWER = 260;
 export const CHILENA_POWER = 1150;
 

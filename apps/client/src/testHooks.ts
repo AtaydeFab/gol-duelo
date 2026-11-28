@@ -10,6 +10,11 @@ export interface GolTestApi {
   buttonPos(name: string): { x: number; y: number } | null;
   match(): MatchState | null;
   texts(): string[];
+  /** Solo pruebas: acelera el final del partido. */
+  setTimeLeft(ticks: number): void;
+  setScore(a: number, b: number): void;
+  registry(key: string): unknown;
+  fps(): number;
 }
 
 declare global {
@@ -49,6 +54,17 @@ export function installTestHooks(game: Phaser.Game): void {
         if (fn) return fn();
       }
       return null;
+    },
+    setTimeLeft(ticks) {
+      for (const s of game.scene.getScenes(true)) (s.registry.get("matchDebug") as { setTimeLeft?: (n: number) => void } | undefined)?.setTimeLeft?.(ticks);
+    },
+    setScore(a, b) {
+      for (const s of game.scene.getScenes(true)) (s.registry.get("matchDebug") as { setScore?: (a: number, b: number) => void } | undefined)?.setScore?.(a, b);
+    },
+    fps: () => game.loop.actualFps,
+    registry(key) {
+      const v = game.registry.get(key);
+      return typeof v === "function" ? (v as () => unknown)() : v;
     },
     texts: () =>
       allObjects(game)
