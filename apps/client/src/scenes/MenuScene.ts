@@ -51,14 +51,16 @@ export class MenuScene extends Phaser.Scene {
     chestSlots(this, 40, 555);
 
     const small = { width: 150, height: 56, fontSize: 18, color: 0x264653 };
-    button(this, 770, 590, t("menu.profile"), () => this.scene.start("Profile"), { ...small, testId: "btn-profile" });
-    button(this, 930, 590, t("menu.ranking"), () => this.scene.start("Ranking"), { ...small, testId: "btn-ranking" });
-    button(this, 1090, 590, t("menu.friends"), () => this.scene.start("Friends"), { ...small, testId: "btn-friends" });
+    button(this, 770, 590, t("menu.shop"), () => this.scene.start("Shop"), { ...small, color: 0xf77f00, testId: "btn-shop" });
+    button(this, 930, 590, t("menu.pass"), () => this.scene.start("Pass"), { ...small, color: 0x9d4edd, testId: "btn-pass" });
+    button(this, 1090, 590, t("menu.ranking"), () => this.scene.start("Ranking"), { ...small, testId: "btn-ranking" });
+    button(this, 770, 660, t("menu.profile"), () => this.scene.start("Profile"), { ...small, testId: "btn-profile" });
+    button(this, 930, 660, t("menu.friends"), () => this.scene.start("Friends"), { ...small, testId: "btn-friends" });
     const other = getLang() === "es" ? "en" : "es";
-    button(this, 1190, 660, other.toUpperCase(), () => {
+    button(this, 1110, 660, other.toUpperCase(), () => {
       setLang(other);
       this.scene.restart();
-    }, { width: 90, height: 52, fontSize: 20, color: 0x264653, testId: "btn-lang" });
+    }, { width: 110, height: 56, fontSize: 20, color: 0x264653, testId: "btn-lang" });
   }
 
   private get character(): string {

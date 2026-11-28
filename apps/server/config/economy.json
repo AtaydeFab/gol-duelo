@@ -2,31 +2,569 @@
   "$comment": "Economía del juego. El servidor la lee al arrancar (ECONOMY_CONFIG para otra ruta) y la recarga con SIGHUP. Los clientes la descargan de GET /api/economy para mostrar precios y probabilidades.",
   "version": 1,
   "match": {
-    "coins": { "win": 20, "draw": 10, "loss": 5 },
+    "coins": {
+      "win": 20,
+      "draw": 10,
+      "loss": 5
+    },
     "chestOnWin": true,
     "rankedOnlyRewards": true
   },
   "chestSlots": 4,
   "chestDrops": [
-    { "type": "wood", "weight": 55 },
-    { "type": "silver", "weight": 32 },
-    { "type": "gold", "weight": 11 },
-    { "type": "magic", "weight": 2 }
+    {
+      "type": "wood",
+      "weight": 55
+    },
+    {
+      "type": "silver",
+      "weight": 32
+    },
+    {
+      "type": "gold",
+      "weight": 11
+    },
+    {
+      "type": "magic",
+      "weight": 2
+    }
   ],
   "chests": {
-    "wood": { "unlockSeconds": 900, "coins": [15, 30], "gems": [0, 0], "cards": 6, "stacks": 1, "cosmeticChance": 0.02 },
-    "silver": { "unlockSeconds": 10800, "coins": [50, 90], "gems": [0, 2], "cards": 15, "stacks": 2, "cosmeticChance": 0.05 },
-    "gold": { "unlockSeconds": 28800, "coins": [150, 250], "gems": [2, 5], "cards": 40, "stacks": 3, "cosmeticChance": 0.12 },
-    "magic": { "unlockSeconds": 43200, "coins": [300, 500], "gems": [5, 10], "cards": 90, "stacks": 3, "cosmeticChance": 0.3 }
+    "wood": {
+      "unlockSeconds": 900,
+      "coins": [
+        15,
+        30
+      ],
+      "gems": [
+        0,
+        0
+      ],
+      "cards": 6,
+      "stacks": 1,
+      "cosmeticChance": 0.02
+    },
+    "silver": {
+      "unlockSeconds": 10800,
+      "coins": [
+        50,
+        90
+      ],
+      "gems": [
+        0,
+        2
+      ],
+      "cards": 15,
+      "stacks": 2,
+      "cosmeticChance": 0.05
+    },
+    "gold": {
+      "unlockSeconds": 28800,
+      "coins": [
+        150,
+        250
+      ],
+      "gems": [
+        2,
+        5
+      ],
+      "cards": 40,
+      "stacks": 3,
+      "cosmeticChance": 0.12
+    },
+    "magic": {
+      "unlockSeconds": 43200,
+      "coins": [
+        300,
+        500
+      ],
+      "gems": [
+        5,
+        10
+      ],
+      "cards": 90,
+      "stacks": 3,
+      "cosmeticChance": 0.3
+    }
   },
-  "cardRarity": { "common": 70, "rare": 25, "epic": 5 },
-  "speedUp": { "secondsPerGem": 600, "minGems": 1 },
+  "cardRarity": {
+    "common": 70,
+    "rare": 25,
+    "epic": 5
+  },
+  "speedUp": {
+    "secondsPerGem": 600,
+    "minGems": 1
+  },
   "upgrade": {
-    "cards": [5, 10, 20, 40, 80, 150, 250, 400, 600],
-    "coins": [20, 50, 100, 200, 400, 800, 1500, 3000, 5000]
+    "cards": [
+      5,
+      10,
+      20,
+      40,
+      80,
+      150,
+      250,
+      400,
+      600
+    ],
+    "coins": [
+      20,
+      50,
+      100,
+      200,
+      400,
+      800,
+      1500,
+      3000,
+      5000
+    ]
   },
   "ads": {
     "rewardedCoins": 25,
     "maxRewardedPerDay": 10
+  },
+  "shop": [
+    {
+      "id": "outfit_red",
+      "coins": 300
+    },
+    {
+      "id": "outfit_sky",
+      "coins": 300
+    },
+    {
+      "id": "outfit_lime",
+      "coins": 300
+    },
+    {
+      "id": "outfit_night",
+      "coins": 500
+    },
+    {
+      "id": "outfit_gold",
+      "gems": 120
+    },
+    {
+      "id": "ball_beach",
+      "coins": 250
+    },
+    {
+      "id": "ball_neon",
+      "coins": 400
+    },
+    {
+      "id": "ball_lava",
+      "coins": 400
+    },
+    {
+      "id": "ball_gold",
+      "gems": 100
+    },
+    {
+      "id": "cele_hearts",
+      "coins": 350
+    },
+    {
+      "id": "cele_stars",
+      "coins": 350
+    },
+    {
+      "id": "cele_ice",
+      "gems": 60
+    },
+    {
+      "id": "trail_smoke",
+      "coins": 300
+    },
+    {
+      "id": "trail_comet",
+      "coins": 600
+    },
+    {
+      "id": "trail_rainbow",
+      "gems": 150
+    }
+  ],
+  "missions": {
+    "daily": {
+      "count": 3,
+      "pool": [
+        {
+          "id": "d_play3",
+          "kind": "play",
+          "target": 3,
+          "coins": 40,
+          "passXp": 60
+        },
+        {
+          "id": "d_win2",
+          "kind": "win",
+          "target": 2,
+          "coins": 60,
+          "passXp": 80
+        },
+        {
+          "id": "d_goals5",
+          "kind": "goals",
+          "target": 5,
+          "coins": 50,
+          "passXp": 70
+        },
+        {
+          "id": "d_headers3",
+          "kind": "headers",
+          "target": 3,
+          "coins": 50,
+          "passXp": 70
+        },
+        {
+          "id": "d_abilities3",
+          "kind": "abilities",
+          "target": 3,
+          "coins": 40,
+          "passXp": 60
+        },
+        {
+          "id": "d_clean1",
+          "kind": "cleanSheet",
+          "target": 1,
+          "coins": 70,
+          "passXp": 90
+        }
+      ]
+    },
+    "weekly": {
+      "count": 3,
+      "pool": [
+        {
+          "id": "w_play20",
+          "kind": "play",
+          "target": 20,
+          "coins": 200,
+          "passXp": 250
+        },
+        {
+          "id": "w_win10",
+          "kind": "win",
+          "target": 10,
+          "coins": 300,
+          "passXp": 300
+        },
+        {
+          "id": "w_goals30",
+          "kind": "goals",
+          "target": 30,
+          "coins": 250,
+          "passXp": 250
+        },
+        {
+          "id": "w_headers15",
+          "kind": "headers",
+          "target": 15,
+          "coins": 250,
+          "passXp": 250
+        },
+        {
+          "id": "w_clean5",
+          "kind": "cleanSheet",
+          "target": 5,
+          "coins": 300,
+          "passXp": 300
+        }
+      ]
+    }
+  },
+  "pass": {
+    "xpPerTier": 100,
+    "matchXp": {
+      "win": 40,
+      "draw": 25,
+      "loss": 15
+    },
+    "tiers": [
+      {
+        "free": {
+          "coins": 30
+        },
+        "premium": {
+          "coins": 60
+        }
+      },
+      {
+        "free": {
+          "coins": 35
+        },
+        "premium": {
+          "gems": 5
+        }
+      },
+      {
+        "free": {
+          "cards": {
+            "character": "muralla",
+            "amount": 3
+          }
+        },
+        "premium": {
+          "item": "outfit_red"
+        }
+      },
+      {
+        "free": {
+          "coins": 45
+        },
+        "premium": {
+          "cards": {
+            "character": "titan",
+            "amount": 6
+          }
+        }
+      },
+      {
+        "free": {
+          "item": "ball_beach"
+        },
+        "premium": {
+          "coins": 100
+        }
+      },
+      {
+        "free": {
+          "cards": {
+            "character": "iman",
+            "amount": 3
+          }
+        },
+        "premium": {
+          "gems": 6
+        }
+      },
+      {
+        "free": {
+          "coins": 60
+        },
+        "premium": {
+          "coins": 120
+        }
+      },
+      {
+        "free": {
+          "coins": 65
+        },
+        "premium": {
+          "item": "trail_comet"
+        }
+      },
+      {
+        "free": {
+          "cards": {
+            "character": "resorte",
+            "amount": 4
+          }
+        },
+        "premium": {
+          "coins": 140
+        }
+      },
+      {
+        "free": {
+          "item": "cele_hearts"
+        },
+        "premium": {
+          "gems": 6
+        }
+      },
+      {
+        "free": {
+          "coins": 80
+        },
+        "premium": {
+          "coins": 160
+        }
+      },
+      {
+        "free": {
+          "cards": {
+            "character": "escarcha",
+            "amount": 4
+          }
+        },
+        "premium": {
+          "cards": {
+            "character": "canon",
+            "amount": 8
+          }
+        }
+      },
+      {
+        "free": {
+          "coins": 90
+        },
+        "premium": {
+          "item": "cele_stars"
+        }
+      },
+      {
+        "free": {
+          "coins": 95
+        },
+        "premium": {
+          "gems": 7
+        }
+      },
+      {
+        "free": {
+          "item": "outfit_sky"
+        },
+        "premium": {
+          "coins": 200
+        }
+      },
+      {
+        "free": {
+          "coins": 105
+        },
+        "premium": {
+          "cards": {
+            "character": "escarcha",
+            "amount": 9
+          }
+        }
+      },
+      {
+        "free": {
+          "coins": 110
+        },
+        "premium": {
+          "coins": 220
+        }
+      },
+      {
+        "free": {
+          "cards": {
+            "character": "brasa",
+            "amount": 5
+          }
+        },
+        "premium": {
+          "item": "outfit_night"
+        }
+      },
+      {
+        "free": {
+          "coins": 120
+        },
+        "premium": {
+          "coins": 240
+        }
+      },
+      {
+        "free": {
+          "item": "trail_smoke"
+        },
+        "premium": {
+          "cards": {
+            "character": "resorte",
+            "amount": 10
+          }
+        }
+      },
+      {
+        "free": {
+          "cards": {
+            "character": "titan",
+            "amount": 6
+          }
+        },
+        "premium": {
+          "coins": 260
+        }
+      },
+      {
+        "free": {
+          "coins": 135
+        },
+        "premium": {
+          "gems": 9
+        }
+      },
+      {
+        "free": {
+          "coins": 140
+        },
+        "premium": {
+          "item": "ball_lava"
+        }
+      },
+      {
+        "free": {
+          "cards": {
+            "character": "muralla",
+            "amount": 6
+          }
+        },
+        "premium": {
+          "cards": {
+            "character": "iman",
+            "amount": 11
+          }
+        }
+      },
+      {
+        "free": {
+          "item": "ball_neon"
+        },
+        "premium": {
+          "coins": 300
+        }
+      },
+      {
+        "free": {
+          "coins": 155
+        },
+        "premium": {
+          "gems": 10
+        }
+      },
+      {
+        "free": {
+          "cards": {
+            "character": "iman",
+            "amount": 7
+          }
+        },
+        "premium": {
+          "coins": 320
+        }
+      },
+      {
+        "free": {
+          "coins": 165
+        },
+        "premium": {
+          "item": "trail_rainbow"
+        }
+      },
+      {
+        "free": {
+          "coins": 170
+        },
+        "premium": {
+          "coins": 340
+        }
+      },
+      {
+        "free": {
+          "cards": {
+            "character": "resorte",
+            "amount": 7
+          }
+        },
+        "premium": {
+          "item": "outfit_gold"
+        }
+      }
+    ]
   }
 }

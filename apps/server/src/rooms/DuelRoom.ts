@@ -77,6 +77,10 @@ export class DuelRoom extends Room<{ state: DuelState }> {
   private reported = false;
   private waitTimer: ReturnType<typeof setTimeout> | null = null;
   private seed = 1;
+  private sideStats: [{ headers: number; abilities: number }, { headers: number; abilities: number }] = [
+    { headers: 0, abilities: 0 },
+    { headers: 0, abilities: 0 },
+  ];
 
   override onCreate(options: DuelCreateOptions = {}): void {
     DuelRoom.active++;
@@ -183,6 +187,7 @@ export class DuelRoom extends Room<{ state: DuelState }> {
       characters: [seats[0].character, seats[1].character],
       names: [seats[0].identity.name, seats[1].identity.name],
       trophies: [seats[0].identity.trophies, seats[1].identity.trophies],
+      cosmetics: [seats[0].identity.cosmetics ?? {}, seats[1].identity.cosmetics ?? {}],
       ranked: this.ranked,
       vsBot: seats[1].isBot,
       code: this.code || undefined,
@@ -204,7 +209,10 @@ export class DuelRoom extends Room<{ state: DuelState }> {
   private update(): void {
     const m = this.match;
     if (!m) return;
-    m.tick();
+    for (const e of m.tick()) {
+      if (e.type === "header") this.sideStats[e.side].headers++;
+      else if (e.type === "ability") this.sideStats[e.side].abilities++;
+    }
     this.tickCount++;
     const every = services().config.snapshotEvery;
     if (m.ended || this.tickCount % every === 0) this.broadcast(MSG.SNAPSHOT, m.snapshot());
@@ -230,6 +238,7 @@ export class DuelRoom extends Room<{ state: DuelState }> {
         { ...seats[1].identity, character: seats[1].character, isBot: seats[1].isBot },
       ] as const,
       durationTicks: this.match.state.tick,
+      stats: this.sideStats,
     };
     services()
       .results.report({ ...result, players: [result.players[0], result.players[1]] })

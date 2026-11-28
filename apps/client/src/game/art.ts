@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { BALL_R, CHARACTERS, GOAL_HEIGHT, GOAL_LINE_L, PLAYER_R, type CharacterDef } from "@gol/shared";
+import { BALL_R, CHARACTERS, COSMETICS, getCharacter, getCosmetic, GOAL_HEIGHT, GOAL_LINE_L, PLAYER_R, type CharacterDef } from "@gol/shared";
 
 /**
  * Todo el arte del juego se dibuja por código (sin imágenes externas).
@@ -8,7 +8,44 @@ import { BALL_R, CHARACTERS, GOAL_HEIGHT, GOAL_LINE_L, PLAYER_R, type CharacterD
 
 const CHAR_SIZE = PLAYER_R * 2 + 16;
 
-export const charTextureKey = (id: string) => `char-${id}`;
+export const charTextureKey = (id: string, outfit = "outfit_default") => (outfit === "outfit_default" ? `char-${id}` : `char-${id}-${outfit}`);
+export const ballTextureKey = (id = "ball_classic") => (id === "ball_classic" ? "ball" : `ball-${id}`);
+
+/** Personaje con un traje (lo genera la primera vez que se necesita). */
+export function ensureCharTexture(scene: Phaser.Scene, id: string, outfit = "outfit_default"): string {
+  const key = charTextureKey(id, outfit);
+  const def = getCosmetic(outfit);
+  if (!scene.textures.exists(key) && def && def.colors.length >= 2) {
+    const base = getCharacter(id);
+    const c = { ...base, palette: { ...base.palette, shirt: def.colors[0]!, shorts: def.colors[1]! } };
+    makeTexture(scene, key, CHAR_SIZE, CHAR_SIZE, (g) => drawCharacter(g, c, CHAR_SIZE / 2, CHAR_SIZE / 2));
+  }
+  return scene.textures.exists(key) ? key : charTextureKey(id);
+}
+
+function drawBall(g: Phaser.GameObjects.Graphics, d: number, main: number, spots: number) {
+  const c = d / 2;
+  g.fillStyle(0x000000, 0.25);
+  g.fillCircle(c + 1, c + 1, BALL_R);
+  g.fillStyle(main, 1);
+  g.fillCircle(c, c, BALL_R);
+  g.fillStyle(spots, 1);
+  const pent = (px: number, py: number, r: number) => {
+    const pts: Phaser.Types.Math.Vector2Like[] = [];
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+      pts.push({ x: px + Math.cos(a) * r, y: py + Math.sin(a) * r });
+    }
+    g.fillPoints(pts, true);
+  };
+  pent(c, c, BALL_R * 0.32);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    pent(c + Math.cos(a) * BALL_R * 0.82, c + Math.sin(a) * BALL_R * 0.82, BALL_R * 0.22);
+  }
+  g.lineStyle(1.5, 0x333333, 1);
+  g.strokeCircle(c, c, BALL_R);
+}
 
 function drawHair(g: Phaser.GameObjects.Graphics, c: CharacterDef, cx: number, cy: number, r: number) {
   g.fillStyle(c.palette.hair, 1);
@@ -79,7 +116,7 @@ export function drawCharacter(g: Phaser.GameObjects.Graphics, c: CharacterDef, c
   g.strokePath();
 }
 
-function makeTexture(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void) {
+export function makeTexture(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void) {
   if (scene.textures.exists(key)) return;
   const g = scene.make.graphics({ x: 0, y: 0 }, false);
   draw(g);
@@ -100,29 +137,9 @@ export function generateTextures(scene: Phaser.Scene) {
   });
 
   const d = BALL_R * 2 + 4;
-  makeTexture(scene, "ball", d, d, (g) => {
-    const c = d / 2;
-    g.fillStyle(0x000000, 0.25);
-    g.fillCircle(c + 1, c + 1, BALL_R);
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(c, c, BALL_R);
-    g.fillStyle(0x222222, 1);
-    const pent = (px: number, py: number, r: number) => {
-      const pts: Phaser.Types.Math.Vector2Like[] = [];
-      for (let i = 0; i < 5; i++) {
-        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
-        pts.push({ x: px + Math.cos(a) * r, y: py + Math.sin(a) * r });
-      }
-      g.fillPoints(pts, true);
-    };
-    pent(c, c, BALL_R * 0.32);
-    for (let i = 0; i < 5; i++) {
-      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
-      pent(c + Math.cos(a) * BALL_R * 0.82, c + Math.sin(a) * BALL_R * 0.82, BALL_R * 0.22);
-    }
-    g.lineStyle(1.5, 0x333333, 1);
-    g.strokeCircle(c, c, BALL_R);
-  });
+  for (const cos of COSMETICS.filter((x) => x.slot === "ball")) {
+    makeTexture(scene, ballTextureKey(cos.id), d, d, (g) => drawBall(g, d, cos.colors[0] ?? 0xffffff, cos.colors[1] ?? 0x222222));
+  }
 
   makeTexture(scene, "net", GOAL_LINE_L, GOAL_HEIGHT, (g) => {
     g.fillStyle(0xffffff, 0.08);

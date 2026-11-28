@@ -98,6 +98,33 @@ export function apiEndpoints(players: PlayerService, extra: Record<string, Retur
         return { ...r, player: await playerView(await loadPlayer(userId)) };
       }),
     ),
+    buy: createEndpoint("/api/shop/buy", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        await players.buy(userId, id(body));
+        return playerView(await loadPlayer(userId));
+      }),
+    ),
+    equip: createEndpoint("/api/cosmetics/equip", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        await players.equip(userId, id(body));
+        return playerView(await loadPlayer(userId));
+      }),
+    ),
+    missions: createEndpoint("/api/missions", { method: "GET" }, async (ctx) => run(ctx, async ({ userId }) => ({ missions: await players.missions(userId) }))),
+    claimMission: createEndpoint("/api/missions/claim", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        const reward = await players.claimMission(userId, id(body));
+        return { reward, missions: await players.missions(userId), player: await playerView(await loadPlayer(userId)) };
+      }),
+    ),
+    pass: createEndpoint("/api/pass", { method: "GET" }, async (ctx) => run(ctx, async ({ userId }) => players.pass(userId))),
+    claimPass: createEndpoint("/api/pass/claim", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        const track = body.track === "premium" ? "premium" : "free";
+        const reward = await players.claimPassTier(userId, Number(body.tier), track);
+        return { reward, pass: await players.pass(userId), player: await playerView(await loadPlayer(userId)) };
+      }),
+    ),
     selectCharacter: createEndpoint("/api/characters/select", { method: "POST" }, async (ctx) =>
       run(ctx, async ({ userId, body }) => {
         await players.selectCharacter(userId, id(body));

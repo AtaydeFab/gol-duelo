@@ -16,7 +16,10 @@ import {
   type PowerupId,
   type Side,
 } from "@gol/shared";
-import { charTextureKey } from "./art";
+import { ballTextureKey, ensureCharTexture } from "./art";
+import { DEFAULT_EQUIPPED, getCosmetic } from "@gol/shared";
+
+export type Cosmetics = Partial<Record<"outfit" | "ball" | "celebration" | "trail", string>>;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -54,7 +57,22 @@ export class MatchView {
   private trail: Phaser.GameObjects.Particles.ParticleEmitter;
   private ballAngle = 0;
 
-  constructor(private scene: Phaser.Scene, characterIds: [string, string]) {
+  private trails: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
+  private cosmetics: [Cosmetics, Cosmetics];
+
+  constructor(
+    private scene: Phaser.Scene,
+    characterIds: [string, string],
+    cosmetics: [Cosmetics, Cosmetics] = [{}, {}],
+    ballOwner: Side = 0,
+  ) {
+    const outfits = [cosmetics[0].outfit ?? DEFAULT_EQUIPPED.outfit, cosmetics[1].outfit ?? DEFAULT_EQUIPPED.outfit];
+    // Mismo personaje y mismo traje: el visitante usa uniforme alternativo para distinguirlos.
+    if (characterIds[0] === characterIds[1] && outfits[0] === outfits[1]) outfits[1] = outfits[0] === "outfit_night" ? "outfit_red" : "outfit_night";
+    this.cosmetics = [
+      { ...cosmetics[0], outfit: outfits[0] },
+      { ...cosmetics[1], outfit: outfits[1] },
+    ];
     drawStadium(scene);
     for (let i = 0; i < 2; i++) {
       this.goalParts.push({
@@ -68,7 +86,7 @@ export class MatchView {
     for (const s of [0, 1] as const) {
       const shadow = scene.add.ellipse(0, GROUND_Y + 4, PLAYER_R * 1.6, 12, 0x000000, 0.25).setDepth(9);
       const aura = scene.add.circle(0, 0, PLAYER_R + 10, 0xffffff, 0).setDepth(9);
-      const body = scene.add.image(0, 0, charTextureKey(characterIds[s])).setDepth(10);
+      const body = scene.add.image(0, 0, ensureCharTexture(scene, characterIds[s], this.cosmetics[s].outfit)).setDepth(10);
       const shoe = scene.add.image(0, 0, "shoe").setDepth(11);
       if (s === 1) {
         body.setFlipX(true);
@@ -77,7 +95,24 @@ export class MatchView {
       this.players.push({ body, shoe, shadow, aura });
     }
     this.ballShadow = scene.add.ellipse(0, GROUND_Y + 4, BALL_R * 2, 8, 0x000000, 0.3).setDepth(9);
-    this.ball = scene.add.image(0, 0, "ball").setDepth(12);
+    const ballKey = ballTextureKey(this.cosmetics[ballOwner].ball);
+    this.ball = scene.add.image(0, 0, scene.textures.exists(ballKey) ? ballKey : "ball").setDepth(12);
+    for (const s of [0, 1] as const) {
+      const colors = getCosmetic(this.cosmetics[s].trail ?? "trail_none")?.colors ?? [];
+      const em = scene.add
+        .particles(0, 0, "particle", {
+          speed: 10,
+          lifespan: 420,
+          scale: { start: 1.3, end: 0 },
+          alpha: { start: 0.7, end: 0 },
+          tint: colors.length ? colors : [0xffffff],
+          frequency: 20,
+          emitting: false,
+        })
+        .setDepth(11);
+      em.startFollow(this.ball);
+      this.trails.push(em);
+    }
     this.trail = scene.add.particles(0, 0, "particle", {
       speed: 20,
       lifespan: 350,
@@ -121,6 +156,11 @@ export class MatchView {
     this.ball.setPosition(bx, by).setRotation(this.ballAngle);
     this.ball.setTint(b1.fire > 0 ? 0xffb347 : 0xffffff);
     this.trail.emitting = b1.fire > 0;
+    const fast = b1.vx * b1.vx + b1.vy * b1.vy > 500 * 500;
+    for (const s of [0, 1] as const) {
+      const hasTrail = (this.cosmetics[s].trail ?? "trail_none") !== "trail_none";
+      this.trails[s]!.emitting = hasTrail && fast && b1.lastTouch === s && b1.fire === 0;
+    }
     this.ballShadow.setPosition(bx, GROUND_Y + 4).setScale(Math.max(0.3, 1 - (GROUND_Y - BALL_R - by) / 700));
 
     this.drawGoals(cur);
@@ -166,6 +206,11 @@ export class MatchView {
         this.pickups.delete(id);
       }
     }
+  }
+
+  /** Colores de la celebración de gol del lado indicado. */
+  celebrationColors(side: Side): number[] {
+    return getCosmetic(this.cosmetics[side].celebration ?? DEFAULT_EQUIPPED.celebration)?.colors ?? [0xffd23f];
   }
 
   playerPosition(side: Side): { x: number; y: number } {

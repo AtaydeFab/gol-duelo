@@ -30,6 +30,8 @@ export interface StartMessage {
   characters: [string, string];
   names: [string, string];
   trophies: [number, number];
+  /** Cosméticos equipados de cada lado (solo visuales). */
+  cosmetics?: [Record<string, string>, Record<string, string>];
   ranked: boolean;
   vsBot: boolean;
   code?: string;

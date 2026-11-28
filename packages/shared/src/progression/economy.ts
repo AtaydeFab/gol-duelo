@@ -1,5 +1,7 @@
 import { CHARACTERS, MAX_CHARACTER_LEVEL } from "../characters";
 import type { MatchOutcome } from "./leagues";
+import { COSMETICS } from "./cosmetics";
+import type { MissionsConfig, PassConfig } from "./season";
 
 export type ChestType = "wood" | "silver" | "gold" | "magic";
 export type Rarity = "common" | "rare" | "epic";
@@ -23,6 +25,15 @@ export interface EconomyConfig {
   speedUp: { secondsPerGem: number; minGems: number };
   upgrade: { cards: number[]; coins: number[] };
   ads: { rewardedCoins: number; maxRewardedPerDay: number };
+  shop: ShopItem[];
+  missions: MissionsConfig;
+  pass: PassConfig;
+}
+
+export interface ShopItem {
+  id: string;
+  coins?: number;
+  gems?: number;
 }
 
 export const CHEST_TYPES: readonly ChestType[] = ["wood", "silver", "gold", "magic"];
@@ -46,6 +57,18 @@ export function validateEconomy(cfg: EconomyConfig): string[] {
   const levels = MAX_CHARACTER_LEVEL - 1;
   if (cfg.upgrade?.cards?.length !== levels || cfg.upgrade?.coins?.length !== levels) e.push(`upgrade.cards y upgrade.coins deben tener ${levels} valores`);
   if (!(cfg.speedUp?.secondsPerGem > 0)) e.push("speedUp.secondsPerGem > 0");
+  for (const item of cfg.shop ?? []) {
+    if (!COSMETICS.some((c) => c.id === item.id)) e.push(`tienda: cosmético desconocido ${item.id}`);
+    if ((item.coins === undefined) === (item.gems === undefined)) e.push(`tienda: ${item.id} debe tener precio en coins o gems (uno solo)`);
+  }
+  for (const scope of ["daily", "weekly"] as const) {
+    const m = cfg.missions?.[scope];
+    if (!m || !(m.count >= 1) || m.pool.length < m.count) e.push(`missions.${scope} inválido`);
+    else for (const x of m.pool) if (!(x.target >= 1)) e.push(`misión ${x.id}: target >= 1`);
+  }
+  if (!(cfg.pass?.xpPerTier > 0) || !cfg.pass.tiers?.length) e.push("pass inválido");
+  for (const tier of cfg.pass?.tiers ?? [])
+    for (const r of [tier.free, tier.premium]) if (r.item && !COSMETICS.some((c) => c.id === r.item)) e.push(`pase: cosmético desconocido ${r.item}`);
   return e;
 }
 

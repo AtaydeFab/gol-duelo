@@ -1,4 +1,4 @@
-import type { Side } from "@gol/shared";
+import { effectiveEquipped, type Side } from "@gol/shared";
 import type { ServerConfig } from "./config";
 import type { TokenVerifier } from "./auth";
 import type { Store } from "./data/types";
@@ -11,6 +11,8 @@ export interface PlayerIdentity {
   /** Nivel del personaje elegido (leído de la base de datos, nunca del cliente). */
   characterLevel: number;
   country: string | null;
+  /** Cosméticos equipados (validados contra el inventario). */
+  cosmetics?: Record<string, string>;
 }
 
 export interface MatchResult {
@@ -22,6 +24,13 @@ export interface MatchResult {
   reason: "finished" | "forfeit" | "abandoned";
   players: [PlayerIdentity & { character: string; isBot: boolean }, PlayerIdentity & { character: string; isBot: boolean }];
   durationTicks: number;
+  /** Estadísticas de cada lado (para misiones). */
+  stats?: [SideStats, SideStats];
+}
+
+export interface SideStats {
+  headers: number;
+  abilities: number;
 }
 
 /** Registra el resultado y entrega recompensas. Devuelve las recompensas de cada lado. Solo el servidor otorga. */
@@ -74,7 +83,14 @@ export async function resolveIdentity(token: string | undefined, requested: { na
   if (!player) throw new Error("No se pudo cargar el perfil");
   const owned = requested.character && player.characters[requested.character] ? requested.character : player.selectedCharacter in player.characters ? player.selectedCharacter : "rayo";
   return {
-    identity: { userId, name: player.displayName, trophies: player.trophies, characterLevel: player.characters[owned]?.level ?? 1, country: player.country },
+    identity: {
+      userId,
+      name: player.displayName,
+      trophies: player.trophies,
+      characterLevel: player.characters[owned]?.level ?? 1,
+      country: player.country,
+      cosmetics: effectiveEquipped(player.equipped, player.inventory),
+    },
     character: owned,
   };
 }

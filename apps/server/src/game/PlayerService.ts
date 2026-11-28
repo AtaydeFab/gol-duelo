@@ -1,5 +1,20 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { CHARACTERS, gemsToOpen, rollChest, upgradeCost, type ChestContents, type ChestType } from "@gol/shared";
+import {
+  activeMissions,
+  CHARACTERS,
+  COSMETICS,
+  gemsToOpen,
+  getCosmetic,
+  isDefaultCosmetic,
+  passTier,
+  rollChest,
+  seasonAt,
+  upgradeCost,
+  type ChestContents,
+  type ChestType,
+  type CosmeticSlot,
+  type PassTierReward,
+} from "@gol/shared";
 import { HttpError } from "../api";
 import type { Delta, PlayerData, Store } from "../data/types";
 import { economy } from "./economy";
@@ -12,11 +27,16 @@ export interface CosmeticSource {
   chestCosmetics(p: PlayerData): string[];
 }
 
+/** Cosméticos que pueden salir en cofres: los marcados `inChests` que aún no tiene. */
+export const defaultCosmeticSource: CosmeticSource = {
+  chestCosmetics: (p) => COSMETICS.filter((c) => c.inChests && !p.inventory.includes(c.id)).map((c) => c.id),
+};
+
 /** Acciones del jugador sobre su progreso. Todas se validan aquí y se aplican con `store.apply`. */
 export class PlayerService {
   constructor(
     private store: Store,
-    private cosmetics: CosmeticSource = { chestCosmetics: () => [] },
+    private cosmetics: CosmeticSource = defaultCosmeticSource,
     private now: () => number = Date.now,
   ) {}
 
@@ -86,5 +106,82 @@ export class PlayerService {
     if (!CHARACTERS.some((c) => c.id === characterId)) throw new HttpError(400, "unknown_character");
     if (!p.characters[characterId]) throw new HttpError(409, "character_locked");
     await this.store.apply(userId, `select:${randomUUID()}`, "select", { profile: { selected_character: characterId } });
+  }
+
+  // --- Tienda y cosméticos -------------------------------------------------
+
+  async buy(userId: string, itemId: string): Promise<void> {
+    const p = await this.load(userId);
+    const item = economy().shop.find((i) => i.id === itemId);
+    if (!item) throw new HttpError(404, "not_for_sale");
+    if (p.inventory.includes(itemId)) throw new HttpError(409, "already_owned");
+    if (item.coins !== undefined && p.coins < item.coins) throw new HttpError(409, "not_enough_coins");
+    if (item.gems !== undefined && p.gems < item.gems) throw new HttpError(409, "not_enough_gems");
+    await this.store.apply(userId, `buy:${itemId}`, "shop", { coins: -(item.coins ?? 0), gems: -(item.gems ?? 0), items: [itemId] });
+  }
+
+  async equip(userId: string, itemId: string): Promise<void> {
+    const p = await this.load(userId);
+    const def = getCosmetic(itemId);
+    if (!def) throw new HttpError(404, "unknown_item");
+    if (!isDefaultCosmetic(itemId) && !p.inventory.includes(itemId)) throw new HttpError(409, "not_owned");
+    const slot: CosmeticSlot = def.slot;
+    await this.store.apply(userId, `equip:${randomUUID()}`, "equip", { profile: { equipped: { [slot]: itemId } } });
+  }
+
+  // --- Misiones -------------------------------------------------------------
+
+  async missions(userId: string) {
+    const p = await this.load(userId);
+    return activeMissions(economy().missions, userId, this.now()).map((m) => {
+      const row = p.missions.find((r) => r.id === m.id && r.period === m.period);
+      return { ...m, progress: Math.min(m.target, row?.progress ?? 0), claimed: row?.claimed ?? false };
+    });
+  }
+
+  async claimMission(userId: string, missionId: string): Promise<{ coins: number; passXp: number }> {
+    const list = await this.missions(userId);
+    const m = list.find((x) => x.id === missionId);
+    if (!m) throw new HttpError(404, "mission_not_active");
+    if (m.claimed) throw new HttpError(409, "already_claimed");
+    if (m.progress < m.target) throw new HttpError(409, "mission_incomplete");
+    await this.store.apply(userId, `mission:${m.id}:${m.period}`, "mission", {
+      coins: m.coins,
+      missions: [{ id: m.id, period: m.period, claim: true }],
+      pass: { season_id: seasonAt(this.now()).id, xp: m.passXp },
+    });
+    return { coins: m.coins, passXp: m.passXp };
+  }
+
+  // --- Pase de temporada ----------------------------------------------------
+
+  async pass(userId: string) {
+    const p = await this.load(userId);
+    const season = seasonAt(this.now());
+    const row = p.passes.find((x) => x.seasonId === season.id) ?? { seasonId: season.id, xp: 0, premium: false, claimedFree: [], claimedPremium: [] };
+    const cfg = economy().pass;
+    return { season, ...row, tier: passTier(cfg, row.xp), xpPerTier: cfg.xpPerTier, tiers: cfg.tiers };
+  }
+
+  async claimPassTier(userId: string, tier: number, track: "free" | "premium"): Promise<PassTierReward> {
+    const info = await this.pass(userId);
+    const cfg = economy().pass;
+    if (!Number.isInteger(tier) || tier < 0 || tier >= cfg.tiers.length) throw new HttpError(400, "bad_tier");
+    if (tier >= info.tier) throw new HttpError(409, "tier_locked");
+    if (track === "premium" && !info.premium) throw new HttpError(409, "premium_required");
+    const claimed = track === "free" ? info.claimedFree : info.claimedPremium;
+    if (claimed.includes(tier)) throw new HttpError(409, "already_claimed");
+    const reward = cfg.tiers[tier]![track];
+    const p = await this.load(userId);
+    // Si el cosmético ya lo tiene, se compensa con monedas.
+    const ownedItem = reward.item !== undefined && p.inventory.includes(reward.item);
+    await this.store.apply(userId, `pass:${info.season.id}:${track}:${tier}`, "pass", {
+      coins: (reward.coins ?? 0) + (ownedItem ? 200 : 0),
+      gems: reward.gems ?? 0,
+      items: reward.item && !ownedItem ? [reward.item] : [],
+      characters: reward.cards ? [{ id: reward.cards.character, cards: reward.cards.amount }] : [],
+      pass: { season_id: info.season.id, ...(track === "free" ? { claim_free: tier } : { claim_premium: tier }) },
+    });
+    return ownedItem ? { coins: (reward.coins ?? 0) + 200 } : reward;
   }
 }

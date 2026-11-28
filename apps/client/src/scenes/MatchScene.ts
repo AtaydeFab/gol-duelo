@@ -67,7 +67,7 @@ export class MatchScene extends Phaser.Scene {
     if (d.mode === "online" && d.online) {
       this.mySide = d.online.start.side;
       this.data0 = { ...d, characters: d.online.start.characters };
-      this.view = new MatchView(this, d.online.start.characters);
+      this.view = new MatchView(this, d.online.start.characters, d.online.start.cosmetics ?? [{}, {}], this.mySide);
       this.driver = new NetDriver(d.online.room, d.online.start, this.localInput(true), d.online.first);
     } else {
       this.mySide = 0;
@@ -79,7 +79,8 @@ export class MatchScene extends Phaser.Scene {
         ],
         d.seed ?? (Date.now() >>> 0),
       );
-      this.view = new MatchView(this, d.characters);
+      const mine = api.cached()?.equipped ?? {};
+      this.view = new MatchView(this, d.characters, [mine, {}], 0);
       this.driver = new LocalDriver(config, this.makeSources());
     }
     this.createHud();
@@ -287,7 +288,7 @@ export class MatchScene extends Phaser.Scene {
       gravityY: 900,
       lifespan: 1400,
       scale: { start: 1.4, end: 0.3 },
-      tint: [0xffd23f, 0xe63946, 0x48cae4, 0x8ac926, 0xffffff],
+      tint: this.view.celebrationColors(scorer),
       quantity: 60,
       emitting: false,
     }).setDepth(40);

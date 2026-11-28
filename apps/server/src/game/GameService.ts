@@ -1,4 +1,4 @@
-import { rollChestType, trophyDelta, type MatchOutcome, type Side } from "@gol/shared";
+import { activeMissions, missionProgress, rollChestType, seasonAt, trophyDelta, type MatchOutcome, type Side } from "@gol/shared";
 import { ConflictError, type Delta, type Store } from "../data/types";
 import type { MatchResult, ResultReporter } from "../services";
 import { economy } from "./economy";
@@ -16,7 +16,10 @@ export interface SideRewards {
 
 /** Calcula y aplica las recompensas de un partido. Idempotente por sala (`match:<roomId>`). */
 export class GameService implements ResultReporter {
-  constructor(private store: Store) {}
+  constructor(
+    private store: Store,
+    private now: () => number = Date.now,
+  ) {}
 
   /** Construye el cambio para un lado: trofeos, estadísticas, monedas y cofre. F8 añade pase y misiones. */
   protected async buildDelta(result: MatchResult, side: Side, outcome: MatchOutcome): Promise<{ delta: Delta; rewards: SideRewards }> {
@@ -42,9 +45,32 @@ export class GameService implements ResultReporter {
         delta.chest_add = { type: chest, slot };
       }
     }
+    // Pase de temporada y misiones (solo partidos que dan recompensas).
+    let passXp = 0;
+    const missions: string[] = [];
+    if (rewardable && me.userId) {
+      const now = this.now();
+      passXp = eco.pass.matchXp[outcome];
+      delta.pass = { season_id: seasonAt(now).id, xp: passXp };
+      const stats = {
+        outcome,
+        goals: result.score[side],
+        conceded: result.score[side === 0 ? 1 : 0],
+        headers: result.stats?.[side].headers ?? 0,
+        abilities: result.stats?.[side].abilities ?? 0,
+      };
+      delta.missions = [];
+      for (const m of activeMissions(eco.missions, me.userId, now)) {
+        const inc = missionProgress(m.kind, stats);
+        if (inc > 0) {
+          delta.missions.push({ id: m.id, period: m.period, progress: inc });
+          missions.push(m.id);
+        }
+      }
+    }
     return {
       delta,
-      rewards: { outcome, trophies, totalTrophies: Math.max(0, me.trophies + trophies), coins, chest, passXp: 0, missions: [] },
+      rewards: { outcome, trophies, totalTrophies: Math.max(0, me.trophies + trophies), coins, chest, passXp, missions },
     };
   }
 

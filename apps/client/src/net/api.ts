@@ -102,6 +102,36 @@ export interface ChestContents {
   gemsSpent: number;
 }
 
+export interface MissionView {
+  id: string;
+  kind: string;
+  target: number;
+  coins: number;
+  passXp: number;
+  period: string;
+  scope: "daily" | "weekly";
+  progress: number;
+  claimed: boolean;
+}
+
+export interface PassReward {
+  coins?: number;
+  gems?: number;
+  cards?: { character: string; amount: number };
+  item?: string;
+}
+
+export interface PassView {
+  season: { id: string; number: number; startsAt: string; endsAt: string };
+  xp: number;
+  premium: boolean;
+  claimedFree: number[];
+  claimedPremium: number[];
+  tier: number;
+  xpPerTier: number;
+  tiers: { free: PassReward; premium: PassReward }[];
+}
+
 let economyCache: import("@gol/shared").EconomyConfig | null = null;
 
 export const api = {
@@ -116,6 +146,20 @@ export const api = {
     const r = await call<{ level: number; player: PlayerView }>("/api/characters/upgrade", { method: "POST", body: { id } });
     publish(r.player);
     return r.level;
+  },
+  buy: async (id: string) => publish(await call<PlayerView>("/api/shop/buy", { method: "POST", body: { id } })),
+  equip: async (id: string) => publish(await call<PlayerView>("/api/cosmetics/equip", { method: "POST", body: { id } })),
+  missions: () => call<{ missions: MissionView[] }>("/api/missions"),
+  claimMission: async (id: string) => {
+    const r = await call<{ reward: { coins: number; passXp: number }; missions: MissionView[]; player: PlayerView }>("/api/missions/claim", { method: "POST", body: { id } });
+    publish(r.player);
+    return r;
+  },
+  pass: () => call<PassView>("/api/pass"),
+  claimPass: async (tier: number, track: "free" | "premium") => {
+    const r = await call<{ reward: PassReward; pass: PassView; player: PlayerView }>("/api/pass/claim", { method: "POST", body: { tier, track } });
+    publish(r.player);
+    return r;
   },
   selectCharacter: async (id: string) => publish(await call<PlayerView>("/api/characters/select", { method: "POST", body: { id } })),
   cached: () => cachedMe,
