@@ -2,6 +2,8 @@
 
 Cosas que solo tú puedes hacer. El código ya está preparado para cada una; aquí se explica qué falta y dónde poner el resultado.
 
+Estado del proyecto: **las 14 fases están terminadas** y la versión `v1.0.0` está etiquetada. Lo que falta depende solo de ti y está en esta lista, en orden recomendado: 3 (Supabase) → 4 (servidor) → 5 (keystore) → 1 y 2 (Play Console y AdMob) → 6 y 7 (subir y probar).
+
 | # | Pendiente | Estado | Dónde se usa |
 |---|---|---|---|
 | 1 | Cuenta de Google Play Console (pago único de 25 USD y verificación de identidad). | Pendiente | `PUBLICAR.md` |

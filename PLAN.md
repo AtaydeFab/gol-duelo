@@ -108,7 +108,7 @@ Requisitos Android:
   - Política de privacidad en GitHub Pages.
   - Respuestas sugeridas para Seguridad de los datos, clasificación de contenido (público 13+, no dirigido a niños) y declaración de anuncios.
   - `PUBLICAR.md` con el paso a paso de la Play Console.
-- [ ] F14. Pasada final:
+- [x] F14. Pasada final:
   - Todas las pruebas.
   - Simulación de 1,000 partidos.
   - Carga de 200 clientes.
