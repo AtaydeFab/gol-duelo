@@ -30,3 +30,18 @@ Cosas que solo tú puedes hacer. El código ya está preparado para cada una; aq
 3. En la misma pantalla, pestaña *Variables*, crea `VITE_SERVER_URL` (p. ej. `wss://goldue.duckdns.org`), `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
 4. Lanza **Actions → Android → Run workflow** (o crea un tag `v1.0.0`). El AAB firmado queda en los *Artifacts* del run.
 5. Recomendado: en la Play Console activa *Play App Signing* (Google guarda la llave final; tu keystore queda como llave de subida).
+
+## Cómo activar AdMob (pendiente 2)
+
+1. Crea la app en https://admob.google.com (Android, enlazada a la ficha de Play cuando exista) y completa pagos e información fiscal.
+2. Crea dos bloques: **Bonificado** (rewarded) e **Intersticial**.
+3. En GitHub → Variables: `ADMOB_APP_ID` (ca-app-pub-…~…), `VITE_ADMOB_REWARDED_ID` y `VITE_ADMOB_INTERSTITIAL_ID` (ca-app-pub-…/…). Sin ellas se usan los IDs de prueba de Google (seguros para probar, no generan ingresos).
+4. AdMob → Privacy & messaging: crea el mensaje de consentimiento **GDPR** (y el de estados de EE. UU. si aplica). La app ya lo muestra con Google UMP y ofrece "Privacidad de anuncios" en Ajustes cuando hace falta.
+5. Publica `app-ads.txt` en tu sitio (GitHub Pages en `/docs/app-ads.txt`) con la línea que te da AdMob.
+
+## Cómo activar las compras (Google Play Billing)
+
+1. En la Play Console → Monetizar → Productos integrados, crea estos productos (los IDs deben coincidir): `remove_ads`, `gems_100`, `gems_550`, `gems_1200`, `pack_gold`, `pass_premium`. Los precios los pones tú ahí.
+2. Google Cloud: crea una **cuenta de servicio**, descarga su JSON y, en Play Console → Usuarios y permisos, invítala con permiso para "Ver datos financieros" y "Gestionar pedidos y suscripciones".
+3. Despliega la Edge Function: `./scripts/sync-edge.sh`, luego `supabase secrets set GOOGLE_SERVICE_ACCOUNT_JSON="$(cat cuenta.json)" ANDROID_PACKAGE_NAME=com.ataydefab.golduelo` y `supabase functions deploy validate-purchase`.
+4. Las compras solo funcionan con la app instalada desde Play (prueba interna o cerrada) y con cuentas de prueba añadidas en "Pruebas de licencias".

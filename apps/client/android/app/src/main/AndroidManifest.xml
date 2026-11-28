@@ -31,6 +31,11 @@
             </intent-filter>
         </activity>
 
+        <!-- AdMob: ID de la app (de prueba por defecto; el real se pasa con ADMOB_APP_ID al compilar). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -44,4 +49,5 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
 </manifest>

@@ -7,6 +7,7 @@ import { formatDuration, oddsPanel } from "../game/chestUi";
 import { secondsUntil } from "../game/clock";
 import { vibrate } from "../game/feedback";
 import { play } from "../game/audio";
+import { adsAvailable, showRewarded } from "../monetization/ads";
 import { screen } from "../game/screen";
 import { topBar } from "../game/topbar";
 import { button, textStyle } from "../game/ui";
@@ -85,8 +86,12 @@ export class ChestScene extends Phaser.Scene {
     const unlockingOther = p.chests.some((c) => c.state === "unlocking" && c.id !== chest.id);
     if (ready) {
       this.status.setText(t("chest.ready"));
-      this.ui.push(button(this, FIELD_W / 2, 560, t("chest.open"), () => void this.open(false), { width: 360, color: 0x8ac926, testId: "btn-chest-open" }));
+      this.ui.push(button(this, FIELD_W / 2 - (adsAvailable() ? 200 : 0), 560, t("chest.open"), () => void this.open(false), { width: 360, color: 0x8ac926, testId: "btn-chest-open" }));
+      if (adsAvailable())
+        this.ui.push(button(this, FIELD_W / 2 + 200, 560, `▶ ${t("chest.openDouble")}`, () => void this.openWithAd("chest_double"), { width: 360, color: 0xf77f00, testId: "btn-chest-ad-double" }));
     } else {
+      if (adsAvailable())
+        this.ui.push(button(this, FIELD_W / 2, 640, `▶ ${t("chest.openWithAd")}`, () => void this.openWithAd("chest_now"), { width: 360, height: 56, fontSize: 22, color: 0xf77f00, testId: "btn-chest-ad-now" }));
       this.status.setText(chest.state === "locked" ? `${t("chest.locked")} · ⏱ ${formatDuration(def.unlockSeconds)}` : `⏱ ${formatDuration(left)}`);
       if (chest.state === "locked") {
         this.ui.push(
@@ -135,12 +140,18 @@ export class ChestScene extends Phaser.Scene {
     }).setDepth(82);
   }
 
-  private async open(payGems: boolean): Promise<void> {
+  private async openWithAd(action: "chest_now" | "chest_double"): Promise<void> {
+    if (this.busy) return;
+    if (!(await showRewarded())) return;
+    await this.open(false, () => api.adReward(action, this.chestId) as Promise<ChestContents>);
+  }
+
+  private async open(payGems: boolean, opener?: () => Promise<ChestContents>): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     let contents: ChestContents;
     try {
-      contents = await api.openChest(this.chestId, payGems);
+      contents = opener ? await opener() : await api.openChest(this.chestId, payGems);
     } catch (e) {
       this.busy = false;
       this.toast(e);

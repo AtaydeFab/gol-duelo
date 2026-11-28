@@ -14,6 +14,9 @@ import { ShopScene } from "./scenes/ShopScene";
 import { PassScene } from "./scenes/PassScene";
 import { SettingsScene } from "./scenes/SettingsScene";
 import { installTestHooks } from "./testHooks";
+import { initAds, setNoAds } from "./monetization/ads";
+import { restorePending } from "./monetization/billing";
+import { onProfile } from "./net/api";
 
 document.title = GAME_NAME;
 
@@ -34,3 +37,8 @@ const game = new Phaser.Game({
 });
 
 installTestHooks(game);
+
+// Monetización (solo en la app nativa): consentimiento + anuncios y compras pendientes.
+void initAds();
+void restorePending();
+onProfile((p) => setNoAds(p.noAds));

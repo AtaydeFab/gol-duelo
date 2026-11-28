@@ -6,6 +6,7 @@ import { button, textStyle } from "../game/ui";
 import { play } from "../game/audio";
 import { vibrate } from "../game/feedback";
 import { prefs } from "../storage";
+import { privacyOptionsRequired, showPrivacyOptions } from "../monetization/ads";
 
 export const PRIVACY_URL = (import.meta.env.VITE_PRIVACY_URL as string | undefined) ?? "https://ataydefab.github.io/gol-duelo/privacidad.html";
 
@@ -34,7 +35,9 @@ export class SettingsScene extends Phaser.Scene {
         this.scene.restart();
       }, { width: 180, height: 60, fontSize: 22, color: getLang() === lang ? 0x2a9d8f : 0x457b9d, testId: `btn-lang-${lang}` });
     }
-    button(this, FIELD_W / 2, 480, t("settings.privacy"), () => window.open(PRIVACY_URL, "_blank"), { width: 420, height: 60, fontSize: 22, color: 0x264653, testId: "btn-privacy" });
+    if (privacyOptionsRequired())
+      button(this, FIELD_W / 2 + 330, 480, t("settings.adPrivacy"), () => void showPrivacyOptions(), { width: 220, height: 60, fontSize: 18, color: 0x264653, testId: "btn-ad-privacy" });
+    button(this, FIELD_W / 2 - (privacyOptionsRequired() ? 120 : 0), 480, t("settings.privacy"), () => window.open(PRIVACY_URL, "_blank"), { width: 420, height: 60, fontSize: 22, color: 0x264653, testId: "btn-privacy" });
     this.add
       .text(FIELD_W / 2, 600, t("settings.credits", { v: VERSION }), textStyle(18, "#a8dadc", { align: "center", wordWrap: { width: 1000 } }))
       .setOrigin(0.5);

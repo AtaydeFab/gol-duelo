@@ -5,6 +5,7 @@ import { ConflictError, type PlayerData } from "./data/types";
 import { sanitizeName, services } from "./services";
 import { economy } from "./game/economy";
 import type { PlayerService } from "./game/PlayerService";
+import { resolveProduct, type PurchaseVerifier } from "./game/purchases";
 
 export class HttpError extends Error {
   constructor(
@@ -72,7 +73,7 @@ export async function loadPlayer(userId: string): Promise<PlayerData> {
 }
 
 /** Endpoints REST del juego. Todos (salvo invitado y ranking) exigen `Authorization: Bearer <token>`. */
-export function apiEndpoints(players: PlayerService, extra: Record<string, ReturnType<typeof createEndpoint>> = {}) {
+export function apiEndpoints(players: PlayerService, extra: Record<string, ReturnType<typeof createEndpoint>> = {}, verifier: PurchaseVerifier | null = null) {
   const id = (body: Record<string, unknown>, key = "id") => {
     const v = body[key];
     if (typeof v !== "string" || v.length > 64) throw new HttpError(400, "bad_request");
@@ -123,6 +124,25 @@ export function apiEndpoints(players: PlayerService, extra: Record<string, Retur
         const track = body.track === "premium" ? "premium" : "free";
         const reward = await players.claimPassTier(userId, Number(body.tier), track);
         return { reward, pass: await players.pass(userId), player: await playerView(await loadPlayer(userId)) };
+      }),
+    ),
+    verifyPurchase: createEndpoint("/api/purchases/verify", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        if (!verifier) throw new HttpError(503, "billing_not_configured");
+        const product = resolveProduct(body.productId);
+        if (!product) throw new HttpError(400, "bad_product");
+        const token = typeof body.purchaseToken === "string" ? body.purchaseToken : "";
+        const r = await players.grantPurchase(userId, product, token, verifier);
+        return { granted: true, ...r, player: await playerView(await loadPlayer(userId)) };
+      }),
+    ),
+    adReward: createEndpoint("/api/ads/reward", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        const action = body.action;
+        if (action !== "coins" && action !== "chest_now" && action !== "chest_double" && action !== "mission_reroll") throw new HttpError(400, "bad_action");
+        const target = typeof body.target === "string" ? body.target : undefined;
+        const result = await players.adReward(userId, action, target);
+        return { result, player: await playerView(await loadPlayer(userId)) };
       }),
     ),
     selectCharacter: createEndpoint("/api/characters/select", { method: "POST" }, async (ctx) =>

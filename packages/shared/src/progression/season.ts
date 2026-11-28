@@ -83,11 +83,14 @@ export interface ActiveMission extends MissionDef {
   scope: "daily" | "weekly";
 }
 
-export function activeMissions(cfg: MissionsConfig, userId: string, nowMs: number): ActiveMission[] {
+/** Id reservado para contar cuántas veces se cambiaron las misiones diarias (anuncio). */
+export const REROLL_MISSION_ID = "_rerolls";
+
+export function activeMissions(cfg: MissionsConfig, userId: string, nowMs: number, dailyRerolls = 0): ActiveMission[] {
   const d = dayKey(nowMs);
   const w = weekKey(nowMs);
   return [
-    ...pickMissions(cfg.daily.pool, cfg.daily.count, userId, d).map((m) => ({ ...m, period: d, scope: "daily" as const })),
+    ...pickMissions(cfg.daily.pool, cfg.daily.count, userId, d, dailyRerolls).map((m) => ({ ...m, period: d, scope: "daily" as const })),
     ...pickMissions(cfg.weekly.pool, cfg.weekly.count, userId, w).map((m) => ({ ...m, period: w, scope: "weekly" as const })),
   ];
 }

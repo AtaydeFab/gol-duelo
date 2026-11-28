@@ -14,7 +14,12 @@ import {
   type ChestType,
   type CosmeticSlot,
   type PassTierReward,
+  dayKey,
+  purchaseDelta,
+  REROLL_MISSION_ID,
+  type ProductDef,
 } from "@gol/shared";
+import type { PurchaseVerifier } from "./purchases";
 import { HttpError } from "../api";
 import type { Delta, PlayerData, Store } from "../data/types";
 import { economy } from "./economy";
@@ -58,7 +63,7 @@ export class PlayerService {
   }
 
   /** Abre un cofre. Si no está listo y `payGems` es true, cobra gemas según el tiempo restante. */
-  async openChest(userId: string, chestId: string, opts: { payGems?: boolean; free?: boolean } = {}): Promise<ChestContents & { gemsSpent: number }> {
+  async openChest(userId: string, chestId: string, opts: { payGems?: boolean; free?: boolean; double?: boolean } = {}): Promise<ChestContents & { gemsSpent: number }> {
     const p = await this.load(userId);
     const chest = p.chests.find((c) => c.id === chestId);
     if (!chest) throw new HttpError(404, "chest_not_found");
@@ -73,7 +78,15 @@ export class PlayerService {
       gemsSpent = gemsToOpen(economy(), left);
       if (p.gems < gemsSpent) throw new HttpError(409, "not_enough_gems");
     }
-    const contents = rollChest(economy(), type, secureRandom, this.cosmetics.chestCosmetics(p));
+    if (opts.double && !ready) throw new HttpError(409, "not_ready");
+    const rolled = rollChest(economy(), type, secureRandom, this.cosmetics.chestCosmetics(p));
+    const mult = opts.double ? 2 : 1;
+    const contents: ChestContents = {
+      ...rolled,
+      coins: rolled.coins * mult,
+      gems: rolled.gems * mult,
+      cards: rolled.cards.map((c) => ({ ...c, amount: c.amount * mult })),
+    };
     const delta: Delta = {
       coins: contents.coins,
       gems: contents.gems - gemsSpent,
@@ -133,7 +146,8 @@ export class PlayerService {
 
   async missions(userId: string) {
     const p = await this.load(userId);
-    return activeMissions(economy().missions, userId, this.now()).map((m) => {
+    const rerolls = p.missions.find((r) => r.id === REROLL_MISSION_ID && r.period === dayKey(this.now()))?.progress ?? 0;
+    return activeMissions(economy().missions, userId, this.now(), rerolls).map((m) => {
       const row = p.missions.find((r) => r.id === m.id && r.period === m.period);
       return { ...m, progress: Math.min(m.target, row?.progress ?? 0), claimed: row?.claimed ?? false };
     });
@@ -183,5 +197,61 @@ export class PlayerService {
       pass: { season_id: info.season.id, ...(track === "free" ? { claim_free: tier } : { claim_premium: tier }) },
     });
     return ownedItem ? { coins: (reward.coins ?? 0) + 200 } : reward;
+  }
+
+  // --- Compras --------------------------------------------------------------
+
+  async grantPurchase(userId: string, product: ProductDef, token: string, verifier: PurchaseVerifier): Promise<{ duplicate: boolean }> {
+    if (!token || token.length > 4096) throw new HttpError(400, "bad_request");
+    const v = await verifier.verify(product, token, userId);
+    if (!v.ok) throw new HttpError(409, v.reason);
+    const p = await this.load(userId);
+    const delta = purchaseDelta(product, { token, orderId: v.orderId, seasonId: seasonAt(this.now()).id, owned: p.inventory }) as Delta;
+    let duplicate = false;
+    try {
+      duplicate = !(await this.store.apply(userId, `purchase:${token}`, "purchase", delta)).applied;
+    } catch (e) {
+      // Token ya acreditado (en otra operación): no se duplica.
+      if (!(e instanceof Error) || !/duplicate key/.test(e.message)) throw e;
+      duplicate = true;
+    }
+    await verifier.finalize(product, token);
+    return { duplicate };
+  }
+
+  // --- Anuncios con recompensa ---------------------------------------------
+
+  /**
+   * Registra una recompensa por anuncio y la aplica. Máximo `ads.maxRewardedPerDay` al día
+   * (contadas con op_id `ad:<día>:<n>`, así no se pueden repetir).
+   */
+  async adReward(userId: string, action: "coins" | "chest_now" | "chest_double" | "mission_reroll", target?: string): Promise<unknown> {
+    const eco = economy();
+    const day = dayKey(this.now());
+    const slot = await this.nextAdSlot(userId, day, eco.ads.maxRewardedPerDay);
+    const op = `ad:${day}:${slot}`;
+    switch (action) {
+      case "coins":
+        await this.store.apply(userId, op, "ad", { coins: eco.ads.rewardedCoins });
+        return { coins: eco.ads.rewardedCoins };
+      case "mission_reroll":
+        await this.store.apply(userId, op, "ad", { missions: [{ id: REROLL_MISSION_ID, period: day, progress: 1 }] });
+        return { missions: await this.missions(userId) };
+      case "chest_now":
+      case "chest_double": {
+        if (!target) throw new HttpError(400, "bad_request");
+        await this.store.apply(userId, op, "ad", {});
+        return this.openChest(userId, target, action === "chest_now" ? { free: true } : { double: true });
+      }
+    }
+  }
+
+  private async nextAdSlot(userId: string, day: string, max: number): Promise<number> {
+    // Se marca la ranura con una operación vacía; si ya existía, se prueba la siguiente.
+    for (let n = 0; n < max; n++) {
+      const r = await this.store.apply(userId, `adslot:${day}:${n}`, "ad_slot", {});
+      if (r.applied) return n;
+    }
+    throw new HttpError(429, "ad_limit");
   }
 }

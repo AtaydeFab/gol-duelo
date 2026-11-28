@@ -8,6 +8,8 @@ import { cosmeticPreview } from "../game/cosmeticPreview";
 import { screen } from "../game/screen";
 import { topBar } from "../game/topbar";
 import { button, textStyle } from "../game/ui";
+import { adsAvailable, showRewarded } from "../monetization/ads";
+import { billingAvailable, buy, priceOf } from "../monetization/billing";
 
 type Tab = "missions" | "pass";
 
@@ -84,6 +86,29 @@ export class PassScene extends Phaser.Scene {
           }),
         );
     });
+    if (adsAvailable())
+      this.body.add(button(this, FIELD_W / 2, 680, `▶ ${t("pass.rerollMissions")}`, () => void this.rerollMissions(), { width: 420, height: 50, fontSize: 20, color: 0xf77f00, testId: "btn-reroll" }));
+  }
+
+  private async buyPremium(): Promise<void> {
+    if (this.premiumHandler) return this.premiumHandler();
+    if (!billingAvailable()) return this.toast(new ApiError(0, "billing_unavailable"));
+    try {
+      await buy("pass_premium");
+      this.show("pass");
+    } catch (e) {
+      this.toast(e);
+    }
+  }
+
+  private async rerollMissions(): Promise<void> {
+    if (!(await showRewarded())) return;
+    try {
+      const r = (await api.adReward("mission_reroll")) as { missions: MissionView[] };
+      this.drawMissions(r.missions);
+    } catch (e) {
+      this.toast(e);
+    }
   }
 
   private async claimMission(id: string): Promise<void> {
@@ -113,7 +138,7 @@ export class PassScene extends Phaser.Scene {
     this.body.add(this.add.text(80, 235, `${t("pass.tier")} ${p.tier} · ⭐ ${inTier}/${p.xpPerTier}`, textStyle(22, "#ffd23f")).setOrigin(0, 0.5).setName("pass-tier"));
     if (!p.premium) {
       this.body.add(
-        button(this, FIELD_W - 230, 215, t("pass.buyPremium"), () => (this.premiumHandler ? this.premiumHandler() : this.toast(new ApiError(0, "billing_unavailable"))), {
+        button(this, FIELD_W - 230, 215, `${t("pass.buyPremium")}${priceOf("pass_premium") ? " · " + priceOf("pass_premium") : ""}`, () => void this.buyPremium(), {
           width: 360,
           height: 60,
           fontSize: 20,

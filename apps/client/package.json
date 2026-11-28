@@ -12,11 +12,13 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^8.5.0",
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.6.3",
     "@capacitor/splash-screen": "^8.0.2",
+    "@capgo/native-purchases": "^8.11.0",
     "@colyseus/sdk": "~0.18.10",
     "@gol/shared": "workspace:*",
     "@supabase/supabase-js": "^2.119.2",

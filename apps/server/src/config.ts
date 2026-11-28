@@ -19,6 +19,9 @@ export interface ServerConfig {
   allowDevTokens: boolean;
   /** Solo pruebas E2E: habilita /api/test/* para preparar datos. Nunca en producción. */
   enableTestApi: boolean;
+  /** Cuenta de servicio de Google (JSON) para validar compras en el propio servidor. */
+  googleServiceAccountJson?: string;
+  androidPackageName: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -35,5 +38,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     devTokenSecret: env.DEV_TOKEN_SECRET || undefined,
     allowDevTokens: env.ALLOW_DEV_TOKENS ? env.ALLOW_DEV_TOKENS === "1" : !supabaseUrl,
     enableTestApi: env.ENABLE_TEST_API === "1" && env.NODE_ENV !== "production",
+    googleServiceAccountJson: env.GOOGLE_SERVICE_ACCOUNT_JSON || undefined,
+    androidPackageName: env.ANDROID_PACKAGE_NAME || "com.ataydefab.golduelo",
   };
 }

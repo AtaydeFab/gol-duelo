@@ -18,6 +18,7 @@ jobs:
       VITE_ADMOB_APP_ID: ${{ vars.VITE_ADMOB_APP_ID }}
       VITE_ADMOB_REWARDED_ID: ${{ vars.VITE_ADMOB_REWARDED_ID }}
       VITE_ADMOB_INTERSTITIAL_ID: ${{ vars.VITE_ADMOB_INTERSTITIAL_ID }}
+      ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -76,6 +77,7 @@ jobs:
             fi
             [ -z "$VITE_SERVER_URL" ] && echo "⚠️ Falta la variable VITE_SERVER_URL: la app no tendrá juego en línea."
             [ -z "$VITE_SUPABASE_URL" ] && echo "⚠️ Faltan las variables de Supabase: las cuentas serán de invitado."
+            [ -z "$ADMOB_APP_ID" ] && echo "ℹ️ AdMob usa los IDs de prueba de Google (define ADMOB_APP_ID y VITE_ADMOB_* para los reales)."
             true
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

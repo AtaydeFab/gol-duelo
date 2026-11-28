@@ -161,6 +161,11 @@ export const api = {
     publish(r.player);
     return r;
   },
+  adReward: async (action: "coins" | "chest_now" | "chest_double" | "mission_reroll", target?: string) => {
+    const r = await call<{ result: unknown; player: PlayerView }>("/api/ads/reward", { method: "POST", body: { action, target } });
+    publish(r.player);
+    return r.result;
+  },
   selectCharacter: async (id: string) => publish(await call<PlayerView>("/api/characters/select", { method: "POST", body: { id } })),
   cached: () => cachedMe,
   me: async () => publish(await call<PlayerView>("/api/me")),

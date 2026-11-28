@@ -10,6 +10,7 @@ import { GameService } from "./game/GameService";
 import { PlayerService } from "./game/PlayerService";
 import { economy } from "./game/economy";
 import { testEndpoints } from "./testApi";
+import { FakeVerifier, GooglePlayVerifier, type PurchaseVerifier } from "./game/purchases";
 import { DuelRoom } from "./rooms/DuelRoom";
 import { QueueRoom } from "./rooms/QueueRoom";
 import { lookupCode } from "./rooms/codes";
@@ -20,6 +21,12 @@ export interface GameServerOptions {
   store?: Store;
   tokens?: TokenVerifier;
   results?: ResultReporter;
+  purchases?: PurchaseVerifier | null;
+}
+
+function makeVerifier(config: ServerConfig): PurchaseVerifier | null {
+  if (config.googleServiceAccountJson) return new GooglePlayVerifier(JSON.parse(config.googleServiceAccountJson), config.androidPackageName);
+  return config.enableTestApi ? new FakeVerifier() : null;
 }
 
 /** Elige el verificador de tokens según la configuración. */
@@ -61,7 +68,8 @@ export function createGameServer(opts: GameServerOptions = {}): Server {
   });
   economy();
   const players = new PlayerService(store);
-  server.router = createRouter({ friendly, health, ...apiEndpoints(players, config.enableTestApi ? testEndpoints() : {}) });
+  const verifier = opts.purchases !== undefined ? opts.purchases : makeVerifier(config);
+  server.router = createRouter({ friendly, health, ...apiEndpoints(players, config.enableTestApi ? testEndpoints() : {}, verifier) });
   server.define("duel", DuelRoom);
   server.define("queue", QueueRoom);
   return server;

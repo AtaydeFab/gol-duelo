@@ -8,6 +8,7 @@ import { prefs } from "../storage";
 import { topBar } from "../game/topbar";
 import { chestSlots } from "../game/chestSlots";
 import { api, onProfile } from "../net/api";
+import { adsAvailable, showRewarded } from "../monetization/ads";
 
 export class MenuScene extends Phaser.Scene {
   private charIndex = 0;
@@ -49,6 +50,14 @@ export class MenuScene extends Phaser.Scene {
     });
 
     chestSlots(this, 40, 555);
+    if (adsAvailable())
+      button(this, 620, 520, `▶ +${t("menu.freeCoins")}`, () => void showRewarded().then((ok) => ok && api.adReward("coins")).catch(() => undefined), {
+        width: 170,
+        height: 50,
+        fontSize: 18,
+        color: 0xf77f00,
+        testId: "btn-ad-coins",
+      });
 
     const small = { width: 150, height: 56, fontSize: 18, color: 0x264653 };
     button(this, 770, 590, t("menu.shop"), () => this.scene.start("Shop"), { ...small, color: 0xf77f00, testId: "btn-shop" });

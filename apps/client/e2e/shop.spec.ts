@@ -35,3 +35,13 @@ test("misiones y pase de temporada", async ({ page }) => {
   await shot(page, "19-pase");
   expect(errors).toEqual([]);
 });
+
+test("en la web las compras con dinero real no están disponibles", async ({ page }) => {
+  await page.goto("/");
+  await waitScene(page, "Menu");
+  await clickButton(page, "btn-shop");
+  await waitScene(page, "Shop");
+  await clickButton(page, "btn-tab-gems");
+  await expect.poll(() => texts(page)).toContainEqual(expect.stringMatching(/app de Android|Android app/));
+  expect(await page.evaluate(() => window.__gol!.buttonPos("product-gems_100"))).toBeNull();
+});

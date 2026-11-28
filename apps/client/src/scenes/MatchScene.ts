@@ -20,6 +20,7 @@ import { formatClock } from "../format";
 import { CombinedSource, isTouchDevice, KeyboardSource, P1_KEYS, P2_KEYS, SOLO_KEYS, TouchSource, type InputSource } from "../game/controls";
 import { vibrate } from "../game/feedback";
 import { play } from "../game/audio";
+import { afterMatch, setInMatch } from "../monetization/ads";
 import { LocalDriver, type MatchDriver } from "../game/LocalDriver";
 import { MatchView, POWERUP_COLORS, POWERUP_ICONS } from "../game/MatchView";
 import { button, textStyle } from "../game/ui";
@@ -95,7 +96,11 @@ export class MatchScene extends Phaser.Scene {
         if (this.driver instanceof LocalDriver) this.driver.cur.score = [a, b];
       },
     });
+    setInMatch(true);
     this.events.once("shutdown", () => {
+      setInMatch(false);
+      // Intersticial (máx. 1 cada 3 partidos) solo al salir de un partido terminado.
+      if (this.ended) void afterMatch();
       this.driver.destroy();
       this.registry.remove("match");
       this.registry.remove("matchDebug");
