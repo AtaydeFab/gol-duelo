@@ -18,6 +18,17 @@ function set(key: string, value: string): void {
 }
 
 export const prefs = {
+  get name(): string {
+    let n = get("name");
+    if (!n) {
+      n = `Jugador${Math.floor(100 + Math.random() * 900)}`;
+      set("name", n);
+    }
+    return n;
+  },
+  set name(v: string) {
+    set("name", v.slice(0, 16));
+  },
   get character(): string {
     return get("character") ?? "rayo";
   },

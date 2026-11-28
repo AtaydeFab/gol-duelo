@@ -28,9 +28,11 @@ export class MenuScene extends Phaser.Scene {
     button(this, 550, 400, "▶", () => this.changeChar(1), { width: 64, height: 64, testId: "btn-char-next" });
 
     const x = 930;
-    button(this, x, 220, t("menu.training"), () => this.chooseDifficulty(), { width: 420, testId: "btn-training", color: 0xe63946 });
-    button(this, x, 320, t("menu.local2p"), () => this.startMatch({ mode: "local2p" }), { width: 420, testId: "btn-local2p" });
-    button(this, x, 420, t("menu.tutorial"), () => this.scene.start("Tutorial", { character: this.character }), {
+    button(this, x, 190, t("menu.online"), () => this.scene.start("Online", { mode: "quick" }), { width: 420, height: 80, fontSize: 32, testId: "btn-online", color: 0xe63946 });
+    button(this, x, 285, t("menu.friendly"), () => this.scene.start("Online", { mode: "friendly" }), { width: 420, testId: "btn-friendly", color: 0x9d4edd });
+    button(this, x, 370, t("menu.training"), () => this.chooseDifficulty(), { width: 420, testId: "btn-training", color: 0xf77f00 });
+    button(this, x, 455, t("menu.local2p"), () => this.startMatch({ mode: "local2p" }), { width: 420, testId: "btn-local2p" });
+    button(this, x, 540, t("menu.tutorial"), () => this.scene.start("Tutorial", { character: this.character }), {
       width: 420,
       testId: "btn-tutorial",
       color: prefs.tutorialDone ? 0x457b9d : 0xf4a261,

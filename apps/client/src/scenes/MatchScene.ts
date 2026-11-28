@@ -12,6 +12,8 @@ import {
   type BotDifficulty,
 } from "@gol/shared";
 import { BotSource } from "../game/BotSource";
+import { NetDriver } from "../game/NetDriver";
+import type { JoinedMatch } from "../net/client";
 import { t } from "../i18n";
 import { formatClock } from "../format";
 import { CombinedSource, isTouchDevice, KeyboardSource, P1_KEYS, P2_KEYS, SOLO_KEYS, TouchSource, type InputSource } from "../game/controls";
@@ -20,7 +22,7 @@ import { LocalDriver, type MatchDriver } from "../game/LocalDriver";
 import { MatchView, POWERUP_COLORS, POWERUP_ICONS } from "../game/MatchView";
 import { button, textStyle } from "../game/ui";
 
-export type MatchMode = "local2p" | "training";
+export type MatchMode = "local2p" | "training" | "online";
 
 export interface MatchSceneData {
   mode: MatchMode;
@@ -28,6 +30,7 @@ export interface MatchSceneData {
   levels?: [number, number];
   seed?: number;
   difficulty?: BotDifficulty;
+  online?: JoinedMatch;
 }
 
 export class MatchScene extends Phaser.Scene {
@@ -54,26 +57,39 @@ export class MatchScene extends Phaser.Scene {
     this.pauseOverlay = [];
   }
 
+  /** Lado que controla este jugador (en línea puede ser el derecho). */
+  private mySide: Side = 0;
+  private statusText!: Phaser.GameObjects.Text;
+
   create(): void {
     const d = this.data0;
-    const levels = d.levels ?? [1, 1];
-    const config: MatchConfig = defaultMatchConfig(
-      [
-        { stats: statsFor(d.characters[0], levels[0]), ability: getCharacter(d.characters[0]).ability },
-        { stats: statsFor(d.characters[1], levels[1]), ability: getCharacter(d.characters[1]).ability },
-      ],
-      d.seed ?? (Date.now() >>> 0),
-    );
-    this.view = new MatchView(this, d.characters);
-    this.driver = new LocalDriver(config, this.makeSources());
+    if (d.mode === "online" && d.online) {
+      this.mySide = d.online.start.side;
+      this.data0 = { ...d, characters: d.online.start.characters };
+      this.view = new MatchView(this, d.online.start.characters);
+      this.driver = new NetDriver(d.online.room, d.online.start, this.localInput(true), d.online.first);
+    } else {
+      this.mySide = 0;
+      const levels = d.levels ?? [1, 1];
+      const config: MatchConfig = defaultMatchConfig(
+        [
+          { stats: statsFor(d.characters[0], levels[0]), ability: getCharacter(d.characters[0]).ability },
+          { stats: statsFor(d.characters[1], levels[1]), ability: getCharacter(d.characters[1]).ability },
+        ],
+        d.seed ?? (Date.now() >>> 0),
+      );
+      this.view = new MatchView(this, d.characters);
+      this.driver = new LocalDriver(config, this.makeSources());
+    }
     this.createHud();
-    this.registry.set("match", () => this.driver.cur);
+    this.statusText = this.add.text(FIELD_W / 2, 200, "", textStyle(32, "#ffd23f")).setOrigin(0.5).setDepth(65);
+    this.registry.set("match", () => (this.driver.cur ? this.driver.cur : null));
     this.registry.set("matchDebug", {
       setTimeLeft: (ticks: number) => {
-        this.driver.cur.timeLeft = ticks;
+        if (this.driver instanceof LocalDriver) this.driver.cur.timeLeft = ticks;
       },
       setScore: (a: number, b: number) => {
-        this.driver.cur.score = [a, b];
+        if (this.driver instanceof LocalDriver) this.driver.cur.score = [a, b];
       },
     });
     this.events.once("shutdown", () => {
@@ -83,14 +99,19 @@ export class MatchScene extends Phaser.Scene {
     });
   }
 
-  private makeSources(): [InputSource, InputSource] {
-    const solo = this.data0.mode !== "local2p";
+  private localInput(solo: boolean): InputSource {
     const p1: InputSource[] = [new KeyboardSource(this, solo ? SOLO_KEYS : P1_KEYS)];
     if (isTouchDevice()) p1.push(new TouchSource(this, { onVibrate: () => vibrate(15) }));
+    return new CombinedSource(p1);
+  }
+
+  private makeSources(): [InputSource, InputSource] {
+    const solo = this.data0.mode !== "local2p";
+    const mine = this.localInput(solo);
     if (this.data0.mode === "training") {
-      return [new CombinedSource(p1), new BotSource(1, this.data0.difficulty ?? 2, () => this.driver.cur)];
+      return [mine, new BotSource(1, this.data0.difficulty ?? 2, () => this.driver.cur)];
     }
-    return [new CombinedSource(p1), new KeyboardSource(this, P2_KEYS)];
+    return [mine, new KeyboardSource(this, P2_KEYS)];
   }
 
   private createHud(): void {
@@ -111,7 +132,12 @@ export class MatchScene extends Phaser.Scene {
     for (const s of [0, 1] as const) {
       const ch = getCharacter(this.data0.characters[s]);
       const x = s === 0 ? 30 : FIELD_W - 30;
-      this.add.text(x, 22, t(ch.nameKey), textStyle(26)).setOrigin(s === 0 ? 0 : 1, 0).setDepth(51);
+      const online = this.data0.online?.start;
+      const label = online ? `${online.names[s]}${online.vsBot ? "" : ""} · ${t(ch.nameKey)}` : t(ch.nameKey);
+      this.add
+        .text(x, 22, label, textStyle(26, s === this.mySide && this.data0.mode === "online" ? "#ffd23f" : "#ffffff"))
+        .setOrigin(s === 0 ? 0 : 1, 0)
+        .setDepth(51);
       this.add
         .text(s === 0 ? x + 250 : x - 250, 72, POWERUP_ICONS[ch.ability], textStyle(22))
         .setOrigin(0.5)
@@ -135,8 +161,22 @@ export class MatchScene extends Phaser.Scene {
   private pauseOverlay: Phaser.GameObjects.GameObject[] = [];
 
   private togglePause(): void {
-    const driver = this.driver as LocalDriver;
     if (this.ended) return;
+    if (!(this.driver instanceof LocalDriver)) {
+      // En línea no se pausa el partido: solo se ofrece abandonar.
+      if (this.pauseOverlay.length) {
+        for (const o of this.pauseOverlay) o.destroy();
+        this.pauseOverlay = [];
+        return;
+      }
+      const cx = FIELD_W / 2;
+      const shade = this.add.rectangle(cx, 360, FIELD_W, 720, 0x000000, 0.5).setDepth(80).setInteractive();
+      const resume = button(this, cx, 330, t("match.resume"), () => this.togglePause(), { testId: "btn-resume" }).setDepth(81);
+      const quit = button(this, cx, 430, t("match.quit"), () => this.scene.start("Menu"), { color: 0xe63946, testId: "btn-quit" }).setDepth(81);
+      this.pauseOverlay = [shade, resume, quit];
+      return;
+    }
+    const driver = this.driver;
     if (this.pauseOverlay.length) {
       for (const o of this.pauseOverlay) o.destroy();
       this.pauseOverlay = [];
@@ -208,7 +248,7 @@ export class MatchScene extends Phaser.Scene {
     switch (e.type) {
       case "goal":
         this.banner(t("match.goal"));
-        vibrate(e.scorer === 0 ? 60 : 25);
+        vibrate(e.scorer === this.mySide ? 60 : 25);
         this.cameras.main.shake(300, 0.01);
         this.goalBurst(e.scorer);
         break;
@@ -225,7 +265,7 @@ export class MatchScene extends Phaser.Scene {
       case "pickup":
       case "ability":
         this.floatText(e.side, t("power." + e.powerup), POWERUP_COLORS[e.powerup]);
-        if (e.side === 0) vibrate(20);
+        if (e.side === this.mySide) vibrate(20);
         break;
       case "frozen":
         this.floatText(e.side, "❄", 0x48cae4);
@@ -259,19 +299,35 @@ export class MatchScene extends Phaser.Scene {
     this.ended = true;
     const cx = FIELD_W / 2;
     const versus = this.data0.mode === "local2p";
+    const me = this.mySide;
     const msg =
-      winner === null ? t("match.draw") : versus ? (winner === 0 ? t("match.p1wins") : t("match.p2wins")) : winner === 0 ? t("match.win") : t("match.lose");
-    if (winner === 0) vibrate([40, 60, 40]);
+      winner === null ? t("match.draw") : versus ? (winner === 0 ? t("match.p1wins") : t("match.p2wins")) : winner === me ? t("match.win") : t("match.lose");
+    if (winner === me) vibrate([40, 60, 40]);
+    if (this.driver instanceof NetDriver) {
+      const end = this.driver.end;
+      if (end?.reason === "forfeit" && winner === me) this.add.text(cx, 320, t("match.opponentLeft"), textStyle(28)).setOrigin(0.5).setDepth(71);
+    }
     const shade = this.add.rectangle(cx, 360, FIELD_W, 720, 0x000000, 0.55).setDepth(70);
     shade.setInteractive();
     this.add.text(cx, 250, msg, textStyle(64, "#ffd23f")).setOrigin(0.5).setDepth(71).setName("result-text");
-    button(this, cx - 180, 420, t("match.rematch"), () => this.scene.restart(this.data0), { testId: "btn-rematch" }).setDepth(71);
+    if (this.data0.mode === "online") {
+      button(this, cx - 180, 420, t("match.playAgain"), () => this.scene.start("Online", { mode: "quick" }), { testId: "btn-again" }).setDepth(71);
+    } else {
+      button(this, cx - 180, 420, t("match.rematch"), () => this.scene.restart(this.data0), { testId: "btn-rematch" }).setDepth(71);
+    }
     button(this, cx + 180, 420, t("match.menu"), () => this.scene.start("Menu"), { color: 0x457b9d, testId: "btn-menu" }).setDepth(71);
   }
 
   override update(_time: number, delta: number): void {
     const events = this.driver.update(delta);
     for (const e of events) this.handleEvent(e);
+    if (!this.driver.cur) {
+      this.statusText.setText(t("online.connecting"));
+      return;
+    }
+    if (this.driver instanceof NetDriver) {
+      this.statusText.setText(!this.driver.opponentConnected || this.driver.paused ? t("online.opponentDisconnected") : "");
+    }
     this.view.render(this.driver.prev, this.driver.cur, this.driver.alpha);
     this.updateHud(this.driver.cur);
   }

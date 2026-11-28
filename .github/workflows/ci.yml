@@ -31,6 +31,21 @@ jobs:
       - name: Build web
         run: pnpm build
 
+  load:
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prueba de carga (200 clientes, 20 s)
+        run: pnpm --filter @gol/server load 200 20
+
   e2e:
     runs-on: ubuntu-latest
     needs: check

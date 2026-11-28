@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@colyseus/sdk": "~0.18.10",
     "@gol/shared": "workspace:*",
     "phaser": "3.90.0"
   },
