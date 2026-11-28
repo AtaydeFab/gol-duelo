@@ -14,7 +14,7 @@ export interface TestServer {
 
 export async function startServer(opts: GameServerOptions = {}): Promise<TestServer> {
   const port = nextPort++;
-  const server = createGameServer({ ...opts, config: { port, reconnectSeconds: 3, botAfterMs: 400, ...opts.config } });
+  const server = createGameServer({ ...opts, config: { port, reconnectSeconds: 3, botAfterMs: 400, rateLimit: false, ...opts.config } });
   await server.listen(port, "127.0.0.1");
   const url = `ws://127.0.0.1:${port}`;
   return {

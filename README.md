@@ -35,4 +35,5 @@ pnpm test         # solo pruebas
 - `docs-dev/POWERUPS.md`: power-ups y cómo añadir uno nuevo.
 - `DEPLOY.md`: desplegar el servidor en Oracle Cloud con Docker, Caddy y DuckDNS.
 - `PUBLICAR.md`: publicar en Google Play paso a paso (material en `store/`).
+- `SEGURIDAD.md`: revisión de seguridad.
 - `docs/`: sitio de GitHub Pages (política de privacidad y borrado de cuenta).

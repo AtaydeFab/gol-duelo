@@ -22,6 +22,8 @@ export interface ServerConfig {
   /** Cuenta de servicio de Google (JSON) para validar compras en el propio servidor. */
   googleServiceAccountJson?: string;
   androidPackageName: string;
+  /** Límite de peticiones por IP en la API (RATE_LIMIT=0 lo desactiva; solo para pruebas). */
+  rateLimit: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -40,5 +42,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     enableTestApi: env.ENABLE_TEST_API === "1" && env.NODE_ENV !== "production",
     googleServiceAccountJson: env.GOOGLE_SERVICE_ACCOUNT_JSON || undefined,
     androidPackageName: env.ANDROID_PACKAGE_NAME || "com.ataydefab.golduelo",
+    rateLimit: env.RATE_LIMIT !== "0",
   };
 }

@@ -26,7 +26,7 @@ export default defineConfig({
       url: "http://localhost:2567/health",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
-      env: { PORT: "2567", BOT_AFTER_MS: "1500", SUPABASE_URL: "", DATABASE_URL: "", ENABLE_TEST_API: "1" },
+      env: { PORT: "2567", BOT_AFTER_MS: "1500", SUPABASE_URL: "", DATABASE_URL: "", ENABLE_TEST_API: "1", RATE_LIMIT: "0" },
     },
   ],
 });

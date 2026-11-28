@@ -1,5 +1,5 @@
 export const GAME_NAME = "Gol Duelo";
-export const VERSION = "0.1.0";
+export const VERSION = "1.0.0";
 
 export * from "./sim/constants";
 export * from "./sim/types";

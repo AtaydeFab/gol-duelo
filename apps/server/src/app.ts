@@ -14,6 +14,7 @@ import { FakeVerifier, GooglePlayVerifier, type PurchaseVerifier } from "./game/
 import { DuelRoom } from "./rooms/DuelRoom";
 import { QueueRoom } from "./rooms/QueueRoom";
 import { lookupCode } from "./rooms/codes";
+import { clientIp, limits, RateLimiter } from "./rateLimit";
 import { setServices, type ResultReporter } from "./services";
 
 export interface GameServerOptions {
@@ -42,11 +43,13 @@ export function makeTokens(config: ServerConfig): TokenVerifier {
 /** Crea el servidor de juego (sin escuchar todavía). */
 export function createGameServer(opts: GameServerOptions = {}): Server {
   const config = { ...loadConfig(), ...opts.config };
+  RateLimiter.enabled = config.rateLimit;
   const store = opts.store ?? new MemoryStore();
   const tokens = opts.tokens ?? makeTokens(config);
   setServices({ config, tokens, store, results: opts.results ?? new GameService(store) });
 
   const friendly = createEndpoint("/friendly/:code", { method: "GET" }, async (ctx) => {
+    if (!limits.friendly.allow(clientIp(ctx.request?.headers ?? new Headers()))) return Response.json({ error: "rate_limited" }, { status: 429 });
     const roomId = lookupCode(String(ctx.params.code ?? ""));
     if (!roomId) return Response.json({ error: "not_found" }, { status: 404 });
     return Response.json({ roomId });

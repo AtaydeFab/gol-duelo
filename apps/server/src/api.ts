@@ -1,6 +1,7 @@
 import { createEndpoint } from "@colyseus/core";
 import { leagueFor, nextLeague } from "@gol/shared";
 import { bearer } from "./auth";
+import { clientIp, limits, type RateLimiter } from "./rateLimit";
 import { ConflictError, type PlayerData } from "./data/types";
 import { sanitizeName, services } from "./services";
 import { economy } from "./game/economy";
@@ -29,9 +30,15 @@ function json(data: unknown, status = 200): Response {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
 
-async function run(ctx: { request?: Request; headers?: Headers; body?: unknown; params?: Record<string, string> }, handler: Handler, auth = true): Promise<Response> {
+async function run(
+  ctx: { request?: Request; headers?: Headers; body?: unknown; params?: Record<string, string> },
+  handler: Handler,
+  auth = true,
+  limiter: RateLimiter = limits.api,
+): Promise<Response> {
   try {
     const headers = ctx.request?.headers ?? ctx.headers ?? new Headers();
+    if (!limiter.allow(clientIp(headers))) throw new HttpError(429, "rate_limited");
     let userId = "";
     if (auth) {
       const uid = await services().tokens.verify(bearer(headers));
@@ -162,6 +169,7 @@ export function apiEndpoints(players: PlayerService, extra: Record<string, Retur
           return g;
         },
         false,
+        limits.guest,
       ),
     ),
     me: createEndpoint("/api/me", { method: "GET" }, async (ctx) => run(ctx, async ({ userId }) => playerView(await loadPlayer(userId)))),
