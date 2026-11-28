@@ -14,7 +14,7 @@ import {
   type StartMessage,
 } from "@gol/shared";
 import { NetMatch, MAX_VIOLATIONS } from "../match/NetMatch";
-import { services, sanitizeName, type PlayerIdentity } from "../services";
+import { resolveIdentity, services, sanitizeName, type PlayerIdentity } from "../services";
 import { generateCode, registerCode, releaseCode } from "./codes";
 
 export const PlayerInfo = schema(
@@ -120,8 +120,10 @@ export class DuelRoom extends Room<{ state: DuelState }> {
   private botSkill = 0.5;
 
   override async onJoin(client: Client, options: DuelJoinOptions = {}): Promise<void> {
-    const identity = await services().auth.verify(options.token, { name: options.name, character: options.character });
-    const character = options.character && CHARACTERS.some((c) => c.id === options.character) ? options.character : "rayo";
+    const requested = options.character && CHARACTERS.some((c) => c.id === options.character) ? options.character : "rayo";
+    const { identity, character } = await resolveIdentity(options.token, { name: options.name, character: requested });
+    // La misma cuenta no puede jugar contra sí misma.
+    if (identity.userId && this.seats.some((s) => s && s.identity.userId === identity.userId)) throw new Error("ya estás en esta sala");
     const side: Side = this.seats[0] ? 1 : 0;
     this.seats[side] = { sessionId: client.sessionId, identity, character, isBot: false, connected: true };
     const info = new PlayerInfo();

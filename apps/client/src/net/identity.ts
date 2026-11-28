@@ -1,6 +1,8 @@
 import { prefs } from "../storage";
+import { getToken } from "./auth";
 
-/** Identidad para el servidor. Sin cuenta (F6), se juega como invitado con un nombre local. */
+/** Identidad para el servidor de juego: token de sesión (el servidor lee nombre y trofeos de la base de datos). */
 export async function identity(): Promise<{ name: string; token?: string }> {
-  return { name: prefs.name };
+  const token = await getToken();
+  return token ? { name: prefs.name, token } : { name: prefs.name };
 }

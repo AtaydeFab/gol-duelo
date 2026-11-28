@@ -1,6 +1,6 @@
 import { matchMaker, Room, type Client } from "@colyseus/core";
 import { CHARACTERS } from "@gol/shared";
-import { services, type PlayerIdentity } from "../services";
+import { resolveIdentity, services, type PlayerIdentity } from "../services";
 import type { DuelCreateOptions, DuelJoinOptions } from "./DuelRoom";
 
 interface Waiting {
@@ -35,7 +35,7 @@ export class QueueRoom extends Room {
   }
 
   override async onJoin(client: Client, options: DuelJoinOptions = {}): Promise<void> {
-    const identity = await services().auth.verify(options.token, { name: options.name, character: options.character });
+    const { identity } = await resolveIdentity(options.token, { name: options.name, character: options.character });
     this.waiting.push({ client, identity, options, joinedAt: Date.now(), matched: false });
     client.send("queued", { position: this.waiting.length });
   }

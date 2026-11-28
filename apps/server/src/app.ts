@@ -1,22 +1,40 @@
 import { createServer as createHttpServer } from "node:http";
 import { createEndpoint, createRouter, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
+import { apiEndpoints } from "./api";
+import { DevTokens, SupabaseTokens, type TokenVerifier } from "./auth";
 import { loadConfig, type ServerConfig } from "./config";
+import { MemoryStore } from "./data/MemoryStore";
+import type { Store } from "./data/types";
+import { GameService } from "./game/GameService";
 import { DuelRoom } from "./rooms/DuelRoom";
 import { QueueRoom } from "./rooms/QueueRoom";
 import { lookupCode } from "./rooms/codes";
-import { guestAuth, noopResults, setServices, type AuthService, type ResultReporter } from "./services";
+import { setServices, type ResultReporter } from "./services";
 
 export interface GameServerOptions {
   config?: Partial<ServerConfig>;
-  auth?: AuthService;
+  store?: Store;
+  tokens?: TokenVerifier;
   results?: ResultReporter;
+}
+
+/** Elige el verificador de tokens según la configuración. */
+export function makeTokens(config: ServerConfig): TokenVerifier {
+  const supa = config.supabaseUrl ? new SupabaseTokens({ url: config.supabaseUrl, jwtSecret: config.supabaseJwtSecret }) : null;
+  const dev = config.allowDevTokens ? new DevTokens(config.devTokenSecret) : null;
+  if (supa && dev) {
+    return { verify: async (t) => (t?.startsWith("dev.") ? dev.verify(t) : supa.verify(t)), issueGuest: () => dev.issueGuest() };
+  }
+  return supa ?? dev ?? { verify: async () => null };
 }
 
 /** Crea el servidor de juego (sin escuchar todavía). */
 export function createGameServer(opts: GameServerOptions = {}): Server {
   const config = { ...loadConfig(), ...opts.config };
-  setServices({ config, auth: opts.auth ?? guestAuth, results: opts.results ?? noopResults });
+  const store = opts.store ?? new MemoryStore();
+  const tokens = opts.tokens ?? makeTokens(config);
+  setServices({ config, tokens, store, results: opts.results ?? new GameService(store) });
 
   const friendly = createEndpoint("/friendly/:code", { method: "GET" }, async (ctx) => {
     const roomId = lookupCode(String(ctx.params.code ?? ""));
@@ -38,7 +56,7 @@ export function createGameServer(opts: GameServerOptions = {}): Server {
     transport: new WebSocketTransport({ server: createHttpServer(), pingInterval: 5000, pingMaxRetries: 3 }),
     greet: false,
   });
-  server.router = createRouter({ friendly, health });
+  server.router = createRouter({ friendly, health, ...apiEndpoints() });
   server.define("duel", DuelRoom);
   server.define("queue", QueueRoom);
   return server;

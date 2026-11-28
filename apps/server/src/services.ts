@@ -1,12 +1,14 @@
 import type { Side } from "@gol/shared";
 import type { ServerConfig } from "./config";
+import type { TokenVerifier } from "./auth";
+import type { Store } from "./data/types";
 
 export interface PlayerIdentity {
-  /** Id del usuario autenticado (Supabase). Vacío para invitados o bots. */
+  /** Id del usuario autenticado. Null para invitados sin cuenta o bots. */
   userId: string | null;
   name: string;
   trophies: number;
-  /** Nivel del personaje elegido (lo valida el servidor contra la base de datos). */
+  /** Nivel del personaje elegido (leído de la base de datos, nunca del cliente). */
   characterLevel: number;
   country: string | null;
 }
@@ -22,37 +24,21 @@ export interface MatchResult {
   durationTicks: number;
 }
 
-/** Verifica el token del cliente y devuelve su identidad (F6 lo implementa con Supabase). */
-export interface AuthService {
-  verify(token: string | undefined, fallback: { name?: string; character?: string }): Promise<PlayerIdentity>;
-}
-
-/** Registra el resultado y entrega recompensas. Solo el servidor otorga. */
+/** Registra el resultado y entrega recompensas. Devuelve las recompensas de cada lado. Solo el servidor otorga. */
 export interface ResultReporter {
   report(result: MatchResult): Promise<unknown>;
 }
 
 export interface Services {
   config: ServerConfig;
-  auth: AuthService;
+  tokens: TokenVerifier;
+  store: Store;
   results: ResultReporter;
 }
 
-export const guestAuth: AuthService = {
-  async verify(_token, fallback) {
-    return { userId: null, name: sanitizeName(fallback.name), trophies: 0, characterLevel: 1, country: null };
-  },
-};
-
-export const noopResults: ResultReporter = {
-  async report() {
-    return null;
-  },
-};
-
 export function sanitizeName(name: unknown): string {
   if (typeof name !== "string") return "Jugador";
-  const clean = name.replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, 16);
+  const clean = name.replace(/[^\p{L}\p{N} _.-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16);
   return clean || "Jugador";
 }
 
@@ -65,4 +51,30 @@ export function setServices(s: Services): void {
 export function services(): Services {
   if (!current) throw new Error("Servicios no inicializados");
   return current;
+}
+
+/**
+ * Resuelve quién es el cliente a partir de su token. El personaje se acepta solo
+ * si el jugador lo tiene desbloqueado; si no, se usa el que tenga seleccionado.
+ */
+export async function resolveIdentity(token: string | undefined, requested: { name?: string; character?: string }): Promise<{ identity: PlayerIdentity; character: string }> {
+  const s = services();
+  const userId = await s.tokens.verify(token);
+  if (!userId) {
+    return {
+      identity: { userId: null, name: sanitizeName(requested.name), trophies: 0, characterLevel: 1, country: null },
+      character: requested.character ?? "rayo",
+    };
+  }
+  let player = await s.store.getPlayer(userId);
+  if (!player) {
+    await s.store.ensureUser(userId);
+    player = await s.store.getPlayer(userId);
+  }
+  if (!player) throw new Error("No se pudo cargar el perfil");
+  const owned = requested.character && player.characters[requested.character] ? requested.character : player.selectedCharacter in player.characters ? player.selectedCharacter : "rayo";
+  return {
+    identity: { userId, name: player.displayName, trophies: player.trophies, characterLevel: player.characters[owned]?.level ?? 1, country: player.country },
+    character: owned,
+  };
 }

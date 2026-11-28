@@ -7,18 +7,30 @@ export interface ServerConfig {
   botAfterMs: number;
   /** Ticks entre instantáneas (2 = 15 por segundo). */
   snapshotEvery: number;
+  /** Conexión a Postgres de Supabase (usuario con permisos de servicio). Sin ella se usa memoria. */
+  databaseUrl?: string;
+  /** URL del proyecto Supabase, para verificar los tokens de los jugadores. */
   supabaseUrl?: string;
-  supabaseServiceKey?: string;
+  /** Secreto JWT (solo proyectos antiguos con HS256). Si no se da, se usan las llaves públicas (JWKS). */
+  supabaseJwtSecret?: string;
+  /** Secreto para firmar tokens de invitado en modo desarrollo. */
+  devTokenSecret?: string;
+  /** Permite tokens de invitado de desarrollo (por defecto solo si no hay Supabase). */
+  allowDevTokens: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const num = (v: string | undefined, def: number) => (v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : def);
+  const supabaseUrl = env.SUPABASE_URL || undefined;
   return {
     port: num(env.PORT, 2567),
     reconnectSeconds: num(env.RECONNECT_SECONDS, 15),
     botAfterMs: num(env.BOT_AFTER_MS, 8000),
     snapshotEvery: num(env.SNAPSHOT_EVERY, 2),
-    supabaseUrl: env.SUPABASE_URL || undefined,
-    supabaseServiceKey: env.SUPABASE_SERVICE_ROLE_KEY || undefined,
+    databaseUrl: env.DATABASE_URL || undefined,
+    supabaseUrl,
+    supabaseJwtSecret: env.SUPABASE_JWT_SECRET || undefined,
+    devTokenSecret: env.DEV_TOKEN_SECRET || undefined,
+    allowDevTokens: env.ALLOW_DEV_TOKENS ? env.ALLOW_DEV_TOKENS === "1" : !supabaseUrl,
   };
 }

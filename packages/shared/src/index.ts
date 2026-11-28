@@ -12,3 +12,4 @@ export * from "./util/rng";
 export * from "./ai/bot";
 export * from "./ai/simulate";
 export * from "./net/protocol";
+export * from "./progression/leagues";

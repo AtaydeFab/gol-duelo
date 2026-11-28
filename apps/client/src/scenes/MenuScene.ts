@@ -5,6 +5,7 @@ import { charTextureKey } from "../game/art";
 import { drawStadium, POWERUP_COLORS } from "../game/MatchView";
 import { button, textStyle } from "../game/ui";
 import { prefs } from "../storage";
+import { topBar } from "../game/topbar";
 
 export class MenuScene extends Phaser.Scene {
   private charIndex = 0;
@@ -19,27 +20,34 @@ export class MenuScene extends Phaser.Scene {
     this.overlay = [];
     drawStadium(this);
     this.add.rectangle(FIELD_W / 2, 360, FIELD_W, 720, 0x0b1d3a, 0.55);
-    this.add.text(FIELD_W / 2, 70, GAME_NAME.toUpperCase(), textStyle(80, "#ffd23f")).setOrigin(0.5);
+    this.add.text(FIELD_W / 2 - 8, 115, GAME_NAME.toUpperCase(), textStyle(64, "#ffd23f")).setOrigin(0.5);
+    topBar(this, () => this.scene.start("Profile"));
 
     this.charIndex = Math.max(0, CHARACTERS.findIndex((c) => c.id === prefs.character));
-    this.card = this.add.container(330, 400);
+    this.card = this.add.container(330, 420);
     this.drawCard();
-    button(this, 110, 400, "◀", () => this.changeChar(-1), { width: 64, height: 64, testId: "btn-char-prev" });
-    button(this, 550, 400, "▶", () => this.changeChar(1), { width: 64, height: 64, testId: "btn-char-next" });
+    button(this, 110, 420, "◀", () => this.changeChar(-1), { width: 64, height: 64, testId: "btn-char-prev" });
+    button(this, 550, 420, "▶", () => this.changeChar(1), { width: 64, height: 64, testId: "btn-char-next" });
 
     const x = 930;
-    button(this, x, 190, t("menu.online"), () => this.scene.start("Online", { mode: "quick" }), { width: 420, height: 80, fontSize: 32, testId: "btn-online", color: 0xe63946 });
-    button(this, x, 285, t("menu.friendly"), () => this.scene.start("Online", { mode: "friendly" }), { width: 420, testId: "btn-friendly", color: 0x9d4edd });
-    button(this, x, 370, t("menu.training"), () => this.chooseDifficulty(), { width: 420, testId: "btn-training", color: 0xf77f00 });
-    button(this, x, 455, t("menu.local2p"), () => this.startMatch({ mode: "local2p" }), { width: 420, testId: "btn-local2p" });
-    button(this, x, 540, t("menu.tutorial"), () => this.scene.start("Tutorial", { character: this.character }), {
-      width: 420,
+    const w = 400;
+    button(this, x, 200, t("menu.online"), () => this.scene.start("Online", { mode: "quick" }), { width: w, height: 80, fontSize: 32, testId: "btn-online", color: 0xe63946 });
+    button(this, x, 290, t("menu.friendly"), () => this.scene.start("Online", { mode: "friendly" }), { width: w, height: 66, testId: "btn-friendly", color: 0x9d4edd });
+    button(this, x, 368, t("menu.training"), () => this.chooseDifficulty(), { width: w, height: 66, testId: "btn-training", color: 0xf77f00 });
+    button(this, x, 446, t("menu.local2p"), () => this.startMatch({ mode: "local2p" }), { width: w, height: 66, testId: "btn-local2p" });
+    button(this, x, 524, t("menu.tutorial"), () => this.scene.start("Tutorial", { character: this.character }), {
+      width: w,
+      height: 66,
       testId: "btn-tutorial",
       color: prefs.tutorialDone ? 0x457b9d : 0xf4a261,
     });
+    const small = { width: 180, height: 60, fontSize: 20, color: 0x264653 };
+    button(this, 780, 655, t("menu.profile"), () => this.scene.start("Profile"), { ...small, testId: "btn-profile" });
+    button(this, 975, 655, t("menu.ranking"), () => this.scene.start("Ranking"), { ...small, testId: "btn-ranking" });
+    button(this, 780 - 195, 655, t("menu.friends"), () => this.scene.start("Friends"), { ...small, testId: "btn-friends" });
 
     const other = getLang() === "es" ? "en" : "es";
-    button(this, FIELD_W - 70, 660, other.toUpperCase(), () => {
+    button(this, FIELD_W - 80, 655, other.toUpperCase(), () => {
       setLang(other);
       this.scene.restart();
     }, { width: 90, height: 56, fontSize: 22, color: 0x264653, testId: "btn-lang" });

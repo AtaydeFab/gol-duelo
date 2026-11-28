@@ -95,7 +95,7 @@ Requisitos Android:
 - [x] F3. IA del bot (3 niveles) y modo entrenamiento. Tutorial.
 - [x] F4. Power-ups con pruebas, configurables por archivo.
 - [x] F5. Servidor Colyseus: sala 1v1 autoritativa, predicción y reconciliación, reconexión, bot de respaldo a los 8 s, amistoso con código. Pruebas de servidor y de carga.
-- [ ] F6. Supabase: esquema SQL con migraciones y RLS, login anónimo + Google, perfil, trofeos, ligas, ranking global y por país.
+- [x] F6. Supabase: esquema SQL con migraciones y RLS, login anónimo + Google, perfil, trofeos, ligas, ranking global y por país.
 - [ ] F7. Personajes, niveles, cartas, monedas y gemas. Cofres con temporizador y probabilidades visibles. Solo el servidor otorga.
 - [ ] F8. Cosméticos, tienda con moneda del juego, misiones y pase de temporada.
 - [ ] F9. Arte y sonido originales o CC0, menús pulidos, animaciones, vibración, español e inglés.

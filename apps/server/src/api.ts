@@ -1,0 +1,143 @@
+import { createEndpoint } from "@colyseus/core";
+import { leagueFor, nextLeague } from "@gol/shared";
+import { bearer } from "./auth";
+import { ConflictError, type PlayerData } from "./data/types";
+import { sanitizeName, services } from "./services";
+
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+  }
+}
+
+interface Req {
+  userId: string;
+  body: Record<string, unknown>;
+  query: URLSearchParams;
+  params: Record<string, string>;
+}
+
+type Handler = (req: Req) => Promise<unknown>;
+
+function json(data: unknown, status = 200): Response {
+  return Response.json(data, { status, headers: { "cache-control": "no-store" } });
+}
+
+async function run(ctx: { request?: Request; headers?: Headers; body?: unknown; params?: Record<string, string> }, handler: Handler, auth = true): Promise<Response> {
+  try {
+    const headers = ctx.request?.headers ?? ctx.headers ?? new Headers();
+    let userId = "";
+    if (auth) {
+      const uid = await services().tokens.verify(bearer(headers));
+      if (!uid) throw new HttpError(401, "unauthorized");
+      userId = uid;
+      await services().store.ensureUser(userId);
+    }
+    const url = new URL(ctx.request?.url ?? "http://x/");
+    const body = (ctx.body && typeof ctx.body === "object" ? ctx.body : {}) as Record<string, unknown>;
+    return json(await handler({ userId, body, query: url.searchParams, params: ctx.params ?? {} }));
+  } catch (e) {
+    if (e instanceof HttpError) return json({ error: e.code }, e.status);
+    if (e instanceof ConflictError) return json({ error: "conflict", detail: e.message }, 409);
+    console.error(e);
+    return json({ error: "internal" }, 500);
+  }
+}
+
+const COUNTRY = /^[A-Z]{2}$/;
+
+/** Vista pública del jugador para el cliente (sin nada que el cliente pueda usar para otorgarse cosas). */
+export async function playerView(p: PlayerData) {
+  const rank = await services().store.rankOf(p.id);
+  const league = leagueFor(p.trophies);
+  const next = nextLeague(p.trophies);
+  return {
+    ...p,
+    league: league.id,
+    nextLeague: next ? { id: next.id, at: next.minTrophies } : null,
+    rank,
+    serverTime: new Date().toISOString(),
+  };
+}
+
+export async function loadPlayer(userId: string): Promise<PlayerData> {
+  const p = await services().store.getPlayer(userId);
+  if (!p) throw new HttpError(404, "not_found");
+  return p;
+}
+
+/** Endpoints REST del juego. Todos (salvo invitado y ranking) exigen `Authorization: Bearer <token>`. */
+export function apiEndpoints(extra: Record<string, ReturnType<typeof createEndpoint>> = {}) {
+  return {
+    guest: createEndpoint("/api/auth/guest", { method: "POST" }, async (ctx) =>
+      run(
+        ctx,
+        async () => {
+          const tokens = services().tokens;
+          if (!services().config.allowDevTokens || !tokens.issueGuest) throw new HttpError(403, "guest_disabled");
+          const g = await tokens.issueGuest();
+          await services().store.ensureUser(g.userId);
+          return g;
+        },
+        false,
+      ),
+    ),
+    me: createEndpoint("/api/me", { method: "GET" }, async (ctx) => run(ctx, async ({ userId }) => playerView(await loadPlayer(userId)))),
+    updateMe: createEndpoint("/api/me", { method: "PATCH" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        const patch: { displayName?: string; country?: string | null } = {};
+        if (body.displayName !== undefined) patch.displayName = sanitizeName(body.displayName);
+        if (body.country !== undefined) {
+          if (body.country === null || body.country === "") patch.country = null;
+          else if (typeof body.country === "string" && COUNTRY.test(body.country.toUpperCase())) patch.country = body.country.toUpperCase();
+          else throw new HttpError(400, "bad_country");
+        }
+        await services().store.updateProfile(userId, patch);
+        return playerView(await loadPlayer(userId));
+      }),
+    ),
+    leaderboard: createEndpoint("/api/leaderboard", { method: "GET" }, async (ctx) =>
+      run(
+        ctx,
+        async ({ query }) => {
+          const country = query.get("country")?.toUpperCase() || null;
+          if (country && !COUNTRY.test(country)) throw new HttpError(400, "bad_country");
+          const limit = Math.max(1, Math.min(100, Number(query.get("limit") ?? 50) || 50));
+          return { country, entries: await services().store.leaderboard({ country, limit }) };
+        },
+        false,
+      ),
+    ),
+    friends: createEndpoint("/api/friends", { method: "GET" }, async (ctx) => run(ctx, async ({ userId }) => ({ friends: await services().store.friends(userId) }))),
+    addFriend: createEndpoint("/api/friends", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        const code = typeof body.code === "string" ? body.code.trim() : "";
+        if (!/^[0-9A-Za-z]{8}$/.test(code)) throw new HttpError(400, "bad_code");
+        const other = await services().store.findByFriendCode(code);
+        if (!other) throw new HttpError(404, "not_found");
+        await services().store.requestFriend(userId, other.userId);
+        return { friends: await services().store.friends(userId) };
+      }),
+    ),
+    acceptFriend: createEndpoint("/api/friends/accept", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        if (typeof body.userId !== "string") throw new HttpError(400, "bad_request");
+        await services().store.acceptFriend(userId, body.userId);
+        return { friends: await services().store.friends(userId) };
+      }),
+    ),
+    removeFriend: createEndpoint("/api/friends/remove", { method: "POST" }, async (ctx) =>
+      run(ctx, async ({ userId, body }) => {
+        if (typeof body.userId !== "string") throw new HttpError(400, "bad_request");
+        await services().store.removeFriend(userId, body.userId);
+        return { friends: await services().store.friends(userId) };
+      }),
+    ),
+    ...extra,
+  };
+}
+
+export { run };

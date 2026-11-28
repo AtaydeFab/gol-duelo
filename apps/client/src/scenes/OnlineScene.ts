@@ -107,7 +107,7 @@ export class OnlineScene extends Phaser.Scene {
     this.status.setText(t("online.enterCode"));
     this.sub.setText("");
     const submit = (value: string) => void this.joinRoom(value);
-    this.cleanup.push(textInput({ placeholder: "ABCDE", maxLength: 5, testId: "code-input", onSubmit: submit }));
+    this.cleanup.push(textInput({ placeholder: "ABCDE", maxLength: 5, testId: "code-input", onSubmit: submit, code: true }));
     this.ui.push(button(this, FIELD_W / 2, 470, t("online.join"), () => submit(readInput("code-input")), { width: 300, testId: "btn-join-code", color: 0xe63946 }));
   }
 
