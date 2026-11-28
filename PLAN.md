@@ -99,7 +99,7 @@ Requisitos Android:
 - [x] F7. Personajes, niveles, cartas, monedas y gemas. Cofres con temporizador y probabilidades visibles. Solo el servidor otorga.
 - [x] F8. Cosméticos, tienda con moneda del juego, misiones y pase de temporada.
 - [x] F9. Arte y sonido originales o CC0, menús pulidos, animaciones, vibración, español e inglés.
-- [ ] F10. Capacitor Android: targetSdk 36, 16 KB, íconos, splash, horizontal. Workflow `android.yml` con AAB firmado y prueba en emulador.
+- [x] F10. Capacitor Android: targetSdk 36, 16 KB, íconos, splash, horizontal. Workflow `android.yml` con AAB firmado y prueba en emulador.
 - [ ] F11. AdMob (IDs de prueba por defecto, reales por variable de entorno) + UMP. Google Play Billing (quitar anuncios, paquetes, pase premium) con validación en Edge Function.
 - [ ] F12. Despliegue del servidor: Dockerfile, docker-compose con Caddy, guía paso a paso `DEPLOY.md` para la VM de Oracle y DuckDNS, workflow `server.yml`.
 - [ ] F13. Material para Play Store en `/store`:

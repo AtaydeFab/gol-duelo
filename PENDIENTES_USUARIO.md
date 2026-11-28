@@ -22,3 +22,11 @@ Cosas que solo tú puedes hacer. El código ya está preparado para cada una; aq
    - `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Project Settings → API). Son públicos.
    - `DATABASE_URL` (Project Settings → Database → Connection string, modo *Session pooler*) y `SUPABASE_URL`. **Secretos**: solo en el servidor y en GitHub Secrets, nunca en el cliente.
 6. Sin estas llaves todo funciona en modo desarrollo (cuentas de invitado en memoria), pero el progreso se pierde al reiniciar el servidor.
+
+## Cómo firmar la app (pendiente 5)
+
+1. Ejecuta `./scripts/create-keystore.sh` (guarda el archivo `.jks` y la contraseña en un gestor de contraseñas y en una copia fuera de tu computadora).
+2. Sube los 4 valores que imprime a GitHub → Settings → Secrets and variables → Actions → *Secrets*.
+3. En la misma pantalla, pestaña *Variables*, crea `VITE_SERVER_URL` (p. ej. `wss://goldue.duckdns.org`), `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
+4. Lanza **Actions → Android → Run workflow** (o crea un tag `v1.0.0`). El AAB firmado queda en los *Artifacts* del run.
+5. Recomendado: en la Play Console activa *Play App Signing* (Google guarda la llave final; tu keystore queda como llave de subida).
