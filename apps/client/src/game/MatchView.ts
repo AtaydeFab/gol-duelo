@@ -134,7 +134,10 @@ export class MatchView {
       const x = lerp(p0.x, p1.x, a);
       const y = lerp(p0.y, p1.y, a);
       const dir = attackDir(s);
-      v.body.setPosition(x, y);
+      // Estirado al saltar, aplastado al caer y balanceo al correr.
+      const stretch = Math.max(-0.1, Math.min(0.12, -p1.vy / 5000));
+      const bob = p1.onGround && Math.abs(p1.vx) > 60 ? Math.sin(cur.tick * 0.9 + s) * 2.5 : 0;
+      v.body.setPosition(x, y + bob).setScale(1 - stretch * 0.6, 1 + stretch);
       v.shadow.setPosition(x, GROUND_Y + 4).setScale(1 - (GROUND_Y - PLAYER_R - y) / 900);
       // Patada: el pie hace un arco hacia adelante.
       const k = p1.kickTicks > 0 ? Math.sin(((KICK_TICKS - p1.kickTicks) / KICK_TICKS) * Math.PI) : 0;
@@ -208,6 +211,27 @@ export class MatchView {
     }
   }
 
+  /** Sacude la red de la portería indicada (0 izquierda, 1 derecha). */
+  shakeNet(goalSide: Side): void {
+    const net = this.goalParts[goalSide]!.net;
+    this.scene.tweens.add({ targets: net, scaleX: net.scaleX * 1.12, yoyo: true, duration: 90, repeat: 3 });
+  }
+
+  /** Polvo en los pies al patear. */
+  dust(side: Side): void {
+    const p = this.players[side]!.body;
+    const fx = this.scene.add.particles(p.x + attackDir(side) * 30, p.y + PLAYER_R - 4, "particle", {
+      speed: { min: 40, max: 120 },
+      angle: { min: 200, max: 340 },
+      lifespan: 300,
+      scale: { start: 0.9, end: 0 },
+      tint: [0xd8c3a5, 0xffffff],
+      emitting: false,
+    }).setDepth(9);
+    fx.explode(8);
+    this.scene.time.delayedCall(400, () => fx.destroy());
+  }
+
   /** Colores de la celebración de gol del lado indicado. */
   celebrationColors(side: Side): number[] {
     return getCosmetic(this.cosmetics[side].celebration ?? DEFAULT_EQUIPPED.celebration)?.colors ?? [0xffd23f];
@@ -239,13 +263,19 @@ function paintStadium(g: Phaser.GameObjects.Graphics): void {
   g.fillGradientStyle(0x0b1d3a, 0x0b1d3a, 0x2d6a9f, 0x2d6a9f, 1);
   g.fillRect(0, 0, FIELD_W, 360);
   // Focos
-  for (const fx of [140, FIELD_W - 140]) {
+  for (const fx of [380, FIELD_W - 380]) {
     g.fillStyle(0x444b55, 1);
-    g.fillRect(fx - 4, 40, 8, 200);
+    g.fillRect(fx - 4, 150, 8, 90);
     g.fillStyle(0xfff6c8, 1);
-    g.fillRoundedRect(fx - 40, 24, 80, 26, 6);
-    g.fillStyle(0xfff6c8, 0.08);
-    g.fillTriangle(fx - 40, 50, fx + 40, 50, fx + (fx < 640 ? 260 : -260), 560);
+    g.fillRoundedRect(fx - 40, 130, 80, 24, 6);
+    g.fillStyle(0xfff6c8, 0.07);
+    g.fillTriangle(fx - 40, 154, fx + 40, 154, fx + (fx < 640 ? 200 : -200), 560);
+  }
+  // Estrellas del cielo nocturno.
+  const sky = new Phaser.Math.RandomDataGenerator(["gol-duelo-sky"]);
+  for (let i = 0; i < 60; i++) {
+    g.fillStyle(0xffffff, sky.realInRange(0.2, 0.8));
+    g.fillCircle(sky.between(0, FIELD_W), sky.between(0, 220), sky.realInRange(0.6, 1.8));
   }
   // Gradas
   g.fillStyle(0x23272f, 1);

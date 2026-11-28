@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { play, unlockAudio } from "./audio";
 
 export const FONT = "'Arial Black', 'Segoe UI', Arial, sans-serif";
 
@@ -39,8 +40,13 @@ export function button(
   c.on("pointerdown", () => c.setScale(0.95));
   c.on("pointerup", () => {
     c.setScale(1);
+    unlockAudio();
+    play("click");
     onClick();
   });
+  // Entrada suave.
+  c.setAlpha(0);
+  scene.tweens.add({ targets: c, alpha: 1, duration: 220, delay: Math.min(300, scene.children.length * 4) });
   if (opts.testId) c.setName(opts.testId);
   c.setData("label", txt);
   return c;

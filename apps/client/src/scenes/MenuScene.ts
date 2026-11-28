@@ -57,10 +57,12 @@ export class MenuScene extends Phaser.Scene {
     button(this, 770, 660, t("menu.profile"), () => this.scene.start("Profile"), { ...small, testId: "btn-profile" });
     button(this, 930, 660, t("menu.friends"), () => this.scene.start("Friends"), { ...small, testId: "btn-friends" });
     const other = getLang() === "es" ? "en" : "es";
-    button(this, 1110, 660, other.toUpperCase(), () => {
+    button(this, 1065, 660, other.toUpperCase(), () => {
       setLang(other);
       this.scene.restart();
-    }, { width: 110, height: 56, fontSize: 20, color: 0x264653, testId: "btn-lang" });
+    }, { width: 80, height: 56, fontSize: 20, color: 0x264653, testId: "btn-lang" });
+    button(this, 1145, 660, "⚙", () => this.scene.start("Settings"), { width: 64, height: 56, fontSize: 26, color: 0x264653, testId: "btn-settings" });
+    this.cameras.main.fadeIn(200, 11, 29, 58);
   }
 
   private get character(): string {

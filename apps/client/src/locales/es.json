@@ -210,5 +210,13 @@
   "item.trail_none": "Sin estela",
   "item.trail_rainbow": "Estela arcoíris",
   "item.trail_smoke": "Estela de humo",
-  "item.trail_comet": "Estela cometa"
+  "item.trail_comet": "Estela cometa",
+  "settings.title": "Ajustes",
+  "settings.sound": "Sonido",
+  "settings.vibration": "Vibración",
+  "settings.language": "Idioma",
+  "settings.on": "Sí",
+  "settings.off": "No",
+  "settings.privacy": "Política de privacidad",
+  "settings.credits": "Gol Duelo v{v} · Gráficos y sonidos originales generados por código. Juego gratis: los cosméticos son solo visuales."
 }

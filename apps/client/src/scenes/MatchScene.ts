@@ -19,6 +19,7 @@ import { t } from "../i18n";
 import { formatClock } from "../format";
 import { CombinedSource, isTouchDevice, KeyboardSource, P1_KEYS, P2_KEYS, SOLO_KEYS, TouchSource, type InputSource } from "../game/controls";
 import { vibrate } from "../game/feedback";
+import { play } from "../game/audio";
 import { LocalDriver, type MatchDriver } from "../game/LocalDriver";
 import { MatchView, POWERUP_COLORS, POWERUP_ICONS } from "../game/MatchView";
 import { button, textStyle } from "../game/ui";
@@ -246,7 +247,52 @@ export class MatchScene extends Phaser.Scene {
     this.tweens.add({ targets: this.bannerText, alpha: 0, delay: 1300, duration: 400 });
   }
 
+  private playSfx(e: MatchEvent): void {
+    switch (e.type) {
+      case "kick":
+        play("kick", e.power / 1400);
+        break;
+      case "chilena":
+        play("kick", 1);
+        break;
+      case "header":
+        play("header");
+        break;
+      case "bounce":
+        play("bounce", e.strength);
+        break;
+      case "post":
+        play("post");
+        break;
+      case "whistle":
+        play("whistle");
+        break;
+      case "goal":
+        play("goal");
+        this.view.shakeNet(e.scorer === 0 ? 1 : 0);
+        break;
+      case "pickup":
+        play("pickup");
+        break;
+      case "ability":
+        play("power");
+        break;
+      case "frozen":
+        play("freeze");
+        break;
+      case "shieldBlock":
+        play("post");
+        break;
+      case "ended":
+        if (this.data0.mode !== "local2p") play(e.winner === this.mySide ? "win" : "lose");
+        break;
+      default:
+        break;
+    }
+  }
+
   private handleEvent(e: MatchEvent): void {
+    this.playSfx(e);
     switch (e.type) {
       case "goal":
         this.banner(t("match.goal"));
@@ -260,6 +306,7 @@ export class MatchScene extends Phaser.Scene {
         break;
       case "kick":
         if (e.power > 1100) this.cameras.main.shake(80, 0.004);
+        this.view.dust(e.side);
         break;
       case "ended":
         this.showEnd(e.winner);

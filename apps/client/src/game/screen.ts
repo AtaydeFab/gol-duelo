@@ -7,6 +7,7 @@ import { button, textStyle } from "./ui";
 /** Fondo, título y botón de volver comunes a las pantallas de menú. */
 export function screen(scene: Phaser.Scene, titleKey: string, back = "Menu"): void {
   drawStadium(scene);
+  scene.cameras.main.fadeIn(180, 11, 29, 58);
   scene.add.rectangle(FIELD_W / 2, 360, FIELD_W, 720, 0x0b1d3a, 0.78);
   scene.add.text(FIELD_W / 2, 52, t(titleKey), textStyle(52, "#ffd23f")).setOrigin(0.5);
   button(scene, 100, 52, "◀", () => scene.scene.start(back), { width: 80, height: 64, color: 0x457b9d, testId: "btn-back" });

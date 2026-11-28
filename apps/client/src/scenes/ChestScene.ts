@@ -6,6 +6,7 @@ import { charTextureKey } from "../game/art";
 import { formatDuration, oddsPanel } from "../game/chestUi";
 import { secondsUntil } from "../game/clock";
 import { vibrate } from "../game/feedback";
+import { play } from "../game/audio";
 import { screen } from "../game/screen";
 import { topBar } from "../game/topbar";
 import { button, textStyle } from "../game/ui";
@@ -156,6 +157,7 @@ export class ChestScene extends Phaser.Scene {
       repeat: 6,
       onComplete: () => {
         this.cameras.main.flash(250, 255, 240, 200);
+        play("chest");
         this.img.setVisible(false);
         this.showRewards(contents);
       },
