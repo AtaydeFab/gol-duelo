@@ -135,10 +135,14 @@ export class TutorialScene extends Phaser.Scene {
 
   private onEvent(e: MatchEvent): void {
     if (e.type === "goal" && this.step !== "goal") {
-      // Gol fuera de su paso: devolver la pelota delante del jugador.
+      // Gol fuera de su paso: devolver la pelota delante del jugador. Si el
+      // jugador está pegado a la portería, retrocederlo para que quepa delante.
       const s = this.driver.cur;
+      const me = s.players[0];
       s.phase = "play";
-      s.ball.x = Math.min(FIELD_W - 300, s.players[0].x + 120);
+      me.x = Math.min(me.x, FIELD_W - 420);
+      me.vx = 0;
+      s.ball.x = me.x + 120;
       s.ball.y = GROUND_Y - BALL_R;
       s.ball.vx = 0;
       s.ball.vy = 0;

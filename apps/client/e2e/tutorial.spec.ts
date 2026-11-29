@@ -20,30 +20,53 @@ test("tutorial completo con el teclado", async ({ page }) => {
 
   // 1. Moverse hasta la marca.
   await page.keyboard.down("d");
-  await expect.poll(() => step(page), { timeout: 10_000 }).toBe("jump");
+  await expect.poll(() => step(page), { timeout: 20_000 }).toBe("jump");
   await page.keyboard.up("d");
 
   // 2. Saltar.
   await hold(page, "w", 200);
   await expect.poll(() => step(page)).toBe("kick");
 
-  // 3 y 4. Acercarse a la pelota y patear hasta pasar los pasos de patada y gol.
-  const deadline = Date.now() + 45_000;
-  let current = await step(page);
-  while (current !== "power" && Date.now() < deadline) {
+  // 3 y 4. Avanzar con `d` presionada y patear seguido: al alcanzar la pelota,
+  // alguna patada conecta sin importar lo lentos que vayan los cuadros (CI).
+  // Si la pelota queda detrás, saltarla hacia la izquierda. Todo se decide por
+  // el estado del partido, no por tiempos fijos.
+  const pos = async () => {
     const m = (await matchState(page))!;
-    const gap = m.ball.x - m.players[0].x;
-    if (gap < 0) await hold(page, "a", 70);
-    else if (gap > 140) await hold(page, "d", 70);
-    else {
-      // Patear mientras se avanza hacia la pelota.
-      await page.keyboard.down("d");
-      await hold(page, "s", 70);
-      await page.keyboard.up("d");
-      await page.waitForTimeout(150);
+    return { gap: m.ball.x - m.players[0].x, ground: m.players[0].onGround };
+  };
+  const waitGround = () => expect.poll(async () => (await pos()).ground, { timeout: 15_000 }).toBe(true);
+  const deadline = Date.now() + 75_000;
+  let current = await step(page);
+  let right = false;
+  while (current !== "power" && Date.now() < deadline) {
+    const { gap } = await pos();
+    if (gap > 20) {
+      if (!right) await page.keyboard.down("d");
+      right = true;
+      await page.keyboard.press("s");
+      await page.waitForTimeout(100);
+    } else {
+      // Pelota detrás: caminar hacia ella y saltarla. Si no se logra, el bucle
+      // vuelve a evaluar (si queda pegada a la pared, se mete en la portería
+      // izquierda y el tutorial la devuelve delante del jugador).
+      if (right) await page.keyboard.up("d");
+      right = false;
+      await waitGround();
+      await page.keyboard.down("a");
+      await expect.poll(async () => (await pos()).gap, { timeout: 15_000 }).toBeGreaterThan(-170);
+      await page.keyboard.press("w");
+      await page.waitForTimeout(100);
+      await waitGround();
+      await expect
+        .poll(async () => (await pos()).gap, { timeout: 2_000 })
+        .toBeGreaterThan(90)
+        .catch(() => undefined);
+      await page.keyboard.up("a");
     }
     current = await step(page);
   }
+  if (right) await page.keyboard.up("d");
   expect(current).toBe("power");
 
   // 5. Habilidad.

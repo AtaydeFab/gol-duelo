@@ -1,5 +1,8 @@
 import Phaser from "phaser";
 import { Input } from "@gol/shared";
+import { TAP_MASK, TapLatch } from "./tapLatch";
+
+export { TAP_MASK, TapLatch };
 
 export interface InputSource {
   read(): number;
@@ -20,20 +23,35 @@ export const SOLO_KEYS: KeyMap = {
 
 export class KeyboardSource implements InputSource {
   private keys: Record<keyof KeyMap, Phaser.Input.Keyboard.Key[]>;
+  private latch = new TapLatch();
   constructor(scene: Phaser.Scene, map: KeyMap) {
     const kb = scene.input.keyboard!;
-    const make = (names: string[]) => names.map((n) => kb.addKey(n, true));
-    this.keys = { left: make(map.left), right: make(map.right), jump: make(map.jump), kick: make(map.kick), power: make(map.power) };
+    const make = (names: string[], mask: number) =>
+      names.map((n) => {
+        const k = kb.addKey(n, true);
+        if (mask & TAP_MASK) k.on("down", () => this.latch.press(mask));
+        return k;
+      });
+    this.keys = {
+      left: make(map.left, Input.LEFT),
+      right: make(map.right, Input.RIGHT),
+      jump: make(map.jump, Input.JUMP),
+      kick: make(map.kick, Input.KICK),
+      power: make(map.power, Input.POWER),
+    };
   }
   read(): number {
     const down = (ks: Phaser.Input.Keyboard.Key[]) => ks.some((k) => k.isDown);
-    return (
+    return this.latch.take(
       (down(this.keys.left) ? Input.LEFT : 0) |
-      (down(this.keys.right) ? Input.RIGHT : 0) |
-      (down(this.keys.jump) ? Input.JUMP : 0) |
-      (down(this.keys.kick) ? Input.KICK : 0) |
-      (down(this.keys.power) ? Input.POWER : 0)
+        (down(this.keys.right) ? Input.RIGHT : 0) |
+        (down(this.keys.jump) ? Input.JUMP : 0) |
+        (down(this.keys.kick) ? Input.KICK : 0) |
+        (down(this.keys.power) ? Input.POWER : 0),
     );
+  }
+  destroy(): void {
+    for (const ks of Object.values(this.keys)) for (const k of ks) k.removeAllListeners("down");
   }
 }
 
@@ -53,6 +71,7 @@ export class CombinedSource implements InputSource {
 /** Botones táctiles en pantalla con soporte multitáctil. */
 export class TouchSource implements InputSource {
   private state = 0;
+  private latch = new TapLatch();
   private objects: Phaser.GameObjects.GameObject[] = [];
   private pointerMasks = new Map<number, number>();
 
@@ -66,6 +85,7 @@ export class TouchSource implements InputSource {
       c.setInteractive(new Phaser.Geom.Circle(r, r, r * 1.15), Phaser.Geom.Circle.Contains);
       c.on("pointerdown", (p: Phaser.Input.Pointer) => {
         this.pointerMasks.set(p.id, (this.pointerMasks.get(p.id) ?? 0) | mask);
+        this.latch.press(mask);
         this.recompute();
         c.setFillStyle(color, 0.55);
         opts.onVibrate?.();
@@ -101,7 +121,7 @@ export class TouchSource implements InputSource {
   }
 
   read(): number {
-    return this.state;
+    return this.latch.take(this.state);
   }
 
   destroy(): void {
